@@ -273,4 +273,26 @@ def test_staff_sees_only_own_transaction_history(db_client):
         session["full_name"] = "Integration Staff"
     response = client.get("/transactions")
     assert response.status_code == 200
-    assert b"Manager transaction" not in response.data
+    assert b"Integration Manager" not in response.data
+    assert b"Integration Staff" in response.data
+
+
+
+def test_duplicate_count_submission_is_saved_once(db_client):
+    client, product_id, locations = db_client
+    key = str(uuid.uuid4())
+    payload = {
+        "product_id": str(product_id),
+        "location_id": str(locations[0]),
+        "counted_quantity": "8",
+        "notes": "Duplicate count test",
+        "request_key": key,
+    }
+    post_data(client, "/counts", **payload)
+    post_data(client, "/counts", **payload)
+    with psycopg.connect(DATABASE_URL) as conn:
+        count = conn.execute(
+            "SELECT COUNT(*) FROM stock_counts WHERE request_key = %s",
+            (key,),
+        ).fetchone()[0]
+    assert count == 1
