@@ -75,7 +75,6 @@ def test_health_endpoint_reports_database_unavailable(client):
     assert response.get_json()["status"] == "error"
 
 
-
 def test_post_without_csrf_token_is_rejected(client):
     response = client.post("/logout")
     assert response.status_code == 400
@@ -86,6 +85,7 @@ def test_post_with_invalid_csrf_token_is_rejected(client):
         session["_csrf_token"] = "expected-token"
     response = client.post("/logout", data={"csrf_token": "wrong-token"})
     assert response.status_code == 400
+
 
 def test_logout_rejects_get_requests(client):
     response = client.get("/logout")
@@ -100,3 +100,14 @@ def test_connection_status_script_handles_offline_and_reconnect():
     assert 'window.addEventListener("online", handleOnline)' in script
     assert "navigator.onLine === false" in script
     assert "Sistem işlemi otomatik tekrarlamaz." in script
+
+
+def test_frontend_supports_decimal_quantities_and_submit_lock():
+    from pathlib import Path
+
+    script = (Path(__file__).resolve().parents[1] / "static" / "js" / "app.js").read_text(encoding="utf-8")
+    assert "validPrecision" in script
+    assert "Math.round(value * 100)" in script
+    assert "Number.isInteger" not in script
+    assert "button.disabled = true" in script
+    assert 'button.textContent = "İşleniyor..."' in script
