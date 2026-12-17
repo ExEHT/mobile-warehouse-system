@@ -24,3 +24,12 @@ with psycopg.connect(database_url) as conn:
         CREATE UNIQUE INDEX IF NOT EXISTS uq_stock_counts_request_key
         ON stock_counts(request_key)
     """)
+    conn.execute("""
+        INSERT INTO locations (warehouse_id, location_code, description)
+        SELECT warehouse_id, 'KARANTINA', 'Hasarlı ürünler için karantina alanı'
+        FROM warehouses
+        WHERE is_active = TRUE
+        ORDER BY warehouse_id
+        LIMIT 1
+        ON CONFLICT (warehouse_id, location_code) DO NOTHING
+    """)
