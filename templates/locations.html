@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Depo ve Konum Yönetimi | Mobil Depo Sistemi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <main class="container">
+        <header class="page-header">
+            <div>
+                <h1>Depo ve Raf Yönetimi</h1>
+                <p>Depoları ve depo içindeki raf konumlarını yönetin.</p>
+            </div>
+            <a href="{{ url_for('dashboard') }}">← Ana Sayfa</a>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% if role == 'MANAGER' %}
+            <section class="card">
+                <h2>Yeni Depo Oluştur</h2>
+
+                <form method="POST" action="{{ url_for('locations') }}">
+                    <input type="hidden" name="action" value="create_warehouse">
+
+                    <div class="form-group">
+                        <label for="warehouse_name">Depo Adı</label>
+                        <input
+                            type="text"
+                            id="warehouse_name"
+                            name="warehouse_name"
+                            maxlength="120"
+                            required
+                            placeholder="Örn. Merkez Depo">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="warehouse_code">Depo Kodu</label>
+                        <input
+                            type="text"
+                            id="warehouse_code"
+                            name="warehouse_code"
+                            maxlength="30"
+                            required
+                            placeholder="Örn. DEP-001">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="warehouse_address">Adres</label>
+                        <textarea
+                            id="warehouse_address"
+                            name="warehouse_address"
+                            rows="2"
+                            maxlength="500"
+                            placeholder="Depo adresi"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        Depo Oluştur
+                    </button>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>Yeni Raf / Konum Oluştur</h2>
+
+                <form method="POST" action="{{ url_for('locations') }}">
+                    <input type="hidden" name="action" value="create_location">
+
+                    <div class="form-group">
+                        <label for="warehouse_id">Bağlı Depo</label>
+                        <select id="warehouse_id" name="warehouse_id" required>
+                            <option value="">Depo seçin</option>
+                            {% for warehouse in warehouses %}
+                                <option value="{{ warehouse.id }}">
+                                    {{ warehouse.code }} - {{ warehouse.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="location_name">Raf / Konum Adı</label>
+                        <input
+                            type="text"
+                            id="location_name"
+                            name="location_name"
+                            maxlength="120"
+                            required
+                            placeholder="Örn. A-01-02">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="location_code">Konum Kodu</label>
+                        <input
+                            type="text"
+                            id="location_code"
+                            name="location_code"
+                            maxlength="30"
+                            required
+                            placeholder="Örn. RAF-A0102">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        Konum Oluştur
+                    </button>
+                </form>
+            </section>
+        {% endif %}
+
+        <section class="card">
+            <h2>Kayıtlı Depolar</h2>
+
+            {% if warehouses %}
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Depo Kodu</th>
+                                <th>Depo Adı</th>
+                                <th>Adres</th>
+                                <th>Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for warehouse in warehouses %}
+                                <tr>
+                                    <td>{{ warehouse.code }}</td>
+                                    <td>{{ warehouse.name }}</td>
+                                    <td>{{ warehouse.address or '-' }}</td>
+                                    <td>
+                                        {% if warehouse.is_active %}
+                                            Aktif
+                                        {% else %}
+                                            Pasif
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p>Henüz depo kaydı bulunmuyor.</p>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <h2>Kayıtlı Raf ve Konumlar</h2>
+
+            {% if locations %}
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Depo</th>
+                                <th>Konum Kodu</th>
+                                <th>Konum Adı</th>
+                                <th>Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for location in locations %}
+                                <tr>
+                                    <td>{{ location.warehouse_name }}</td>
+                                    <td>{{ location.code }}</td>
+                                    <td>{{ location.name }}</td>
+                                    <td>
+                                        {% if location.is_active %}
+                                            Aktif
+                                        {% else %}
+                                            Pasif
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p>Henüz raf veya konum kaydı bulunmuyor.</p>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>
