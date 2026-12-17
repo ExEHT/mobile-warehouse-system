@@ -7,14 +7,16 @@
     <title>Stok Sayımı | Mobil Depo Sistemi</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
-    <main class="container">
+<body class="dashboard-page">
+    {% set active_page = 'counts' %}
+    {% include '_sidebar.html' %}
+    <main class="main-content"><div class="page-container">
         <header class="page-header">
             <div>
                 <h1>Stok Sayımı</h1>
                 <p>Fiziksel stok miktarlarını sistem kayıtlarıyla karşılaştırın.</p>
             </div>
-            <a href="{{ url_for('dashboard') }}">← Ana Sayfa</a>
+            <div class="user-info"><div class="user-avatar">{{ name[:1]|upper }}</div><div><strong>{{ name }}</strong><small>{{ "Depo Yöneticisi" if role == "MANAGER" else "Depo Personeli" }}</small></div></div>
         </header>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
@@ -163,6 +165,6 @@
                 {% endif %}
             </section>
         {% endif %}
-    </main>
+    </div></main>
 </body>
 </html>
