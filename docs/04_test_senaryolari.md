@@ -69,4 +69,9 @@ Test kodunda 15 birim testi ve 14 PostgreSQL entegrasyon testi bulunmaktadır. �
 Kamera, IndexedDB ve fiziksel ağ kesintisi davranışları gerçek mobil tarayıcıda ayrıca doğrulanmalıdır; kaynak kodu testi bu manuel kontrolün yerine geçmez.
 
 
-**Otomatik test özeti:** 17 birim testi + 19 PostgreSQL entegrasyon testi = 36 otomatik test. CI iş akışı temiz şemayı kurup migration betiğini de çalıştırır. Kamera taraması ve fiziksel çevrimdışı/çevrimiçi tarayıcı davranışı ayrıca gerçek cihazda doğrulanmalıdır.
+**Otomatik test özeti:** 19 birim testi + 20 PostgreSQL entegrasyon testi = 39 otomatik test. CI iş akışı temiz şemayı kurup migration betiğini de çalıştırır. Kamera taraması ve fiziksel çevrimdışı/çevrimiçi tarayıcı davranışı ayrıca gerçek cihazda doğrulanmalıdır.
+
+
+| TS-38 | Normal | Kullanıcı çevrimiçi paneli açar | Yetkili ürün, konum ve stok görüntüsü cihaza indirilir | JSON snapshot ve IndexedDB kaydı oluşur | Otomatik entegrasyon testi |
+| TS-39 | Normal | Kullanıcı çevrimdışı stok girişi/çıkışı veya sayım kaydı oluşturur | İşlem yerel kuyrukta bekler, ortak stok henüz değişmez | IndexedDB kuyruk kaydı | Gerçek cihaz testi |
+| TS-40 | Alternatif/Hata | Kullanıcı tekrar çevrimiçi olur ve eşitler | Sunucu yetki, stok ve tekrar kayıt kontrollerini uygular; kabul edilmeyen kayıt kuyrukta kalır | Sunucu flash sonucu ve kuyruk durumu | Gerçek cihaz + entegrasyon testi |
