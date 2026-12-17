@@ -13,80 +13,54 @@ function setupBarcodeScanner() {
     const stop = document.getElementById("barcode-stop");
     const lookup = document.getElementById("barcode-lookup");
     if (!input || !result || !video || !start || !stop || !lookup) return;
-
-    let stream = null;
-    let detector = null;
-    let active = false;
-
+    let stream = null, detector = null, scanner = null, active = false;
     const findProduct = async () => {
         const code = input.value.trim();
         if (!code) { result.textContent = "Önce barkod veya ürün kodu girin."; return; }
         try {
-            const response = await fetch(`/api/product-lookup?code=${encodeURIComponent(code)}`, {
-                credentials: "same-origin"
-            });
+            const response = await fetch(`/api/product-lookup?code=${encodeURIComponent(code)}`, { credentials: "same-origin" });
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || "Ürün bulunamadı.");
             result.textContent = `${data.product_code} — ${data.product_name} (Birim: ${data.unit})`;
-        } catch (error) {
-            result.textContent = error.message;
-        }
+        } catch (error) { result.textContent = error.message; }
     };
-
     lookup.addEventListener("click", findProduct);
-    input.addEventListener("keydown", event => {
-        if (event.key === "Enter") { event.preventDefault(); findProduct(); }
-    });
-
-    stop.addEventListener("click", () => {
+    input.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); findProduct(); } });
+    stop.addEventListener("click", async () => {
         active = false;
+        if (scanner) { try { if (scanner.isScanning) await scanner.stop(); scanner.clear(); } catch (_) {} scanner = null; }
         if (stream) stream.getTracks().forEach(track => track.stop());
-        stream = null;
-        video.srcObject = null;
-        video.hidden = true;
-        start.disabled = false;
-        stop.disabled = true;
+        stream = null; video.srcObject = null; video.hidden = true; start.disabled = false; stop.disabled = true;
     });
-
     start.addEventListener("click", async () => {
-        if (!("BarcodeDetector" in window)) {
-            result.textContent = "Bu tarayıcı yerleşik barkod okuyucuyu desteklemiyor. Kodu elle girip Ürünü Bul düğmesini kullanın.";
-            return;
-        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { result.textContent = "Bu tarayıcı kamera erişimini desteklemiyor. Ürün kodunu elle girebilirsiniz."; return; }
+        start.disabled = true;
         try {
-            detector = new BarcodeDetector({
-                formats: ["qr_code", "ean_13", "ean_8", "code_128", "upc_a", "upc_e"]
-            });
-            stream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: { ideal: "environment" } }, audio: false
-            });
-            video.srcObject = stream;
-            video.hidden = false;
-            await video.play();
-            active = true;
-            start.disabled = true;
+            if ("BarcodeDetector" in window) {
+                detector = new BarcodeDetector({ formats: ["qr_code", "ean_13", "ean_8", "code_128", "upc_a", "upc_e"] });
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+                video.srcObject = stream; video.hidden = false; await video.play(); active = true; stop.disabled = false;
+                const scan = async () => {
+                    if (!active) return;
+                    try { const codes = await detector.detect(video); if (codes.length && codes[0].rawValue) { input.value = codes[0].rawValue; result.textContent = `Okunan kod: ${input.value}`; await stop.click(); await findProduct(); return; } } catch (_) {}
+                    if (active) requestAnimationFrame(scan);
+                };
+                requestAnimationFrame(scan); return;
+            }
+            if (!window.Html5Qrcode) throw new Error("Barkod okuyucu yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
+            video.hidden = false; scanner = new Html5Qrcode("barcode-video");
+            await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 180 } }, async decoded => {
+                input.value = decoded; result.textContent = `Okunan kod: ${decoded}`; await stop.click(); await findProduct();
+            }, () => {});
             stop.disabled = false;
-            const scan = async () => {
-                if (!active) return;
-                try {
-                    const codes = await detector.detect(video);
-                    if (codes.length && codes[0].rawValue) {
-                        input.value = codes[0].rawValue;
-                        result.textContent = `Okunan kod: ${input.value}`;
-                        stop.click();
-                        await findProduct();
-                        return;
-                    }
-                } catch (_) { /* Continue scanning the next frame. */ }
-                if (active) requestAnimationFrame(scan);
-            };
-            requestAnimationFrame(scan);
         } catch (error) {
-            result.textContent = "Kamera açılamadı. Kamera iznini ve HTTPS bağlantısını kontrol edin; kodu elle de girebilirsiniz.";
+            if (stream) stream.getTracks().forEach(track => track.stop()); stream = null;
+            if (scanner) { try { if (scanner.isScanning) await scanner.stop(); scanner.clear(); } catch (_) {} scanner = null; }
+            video.hidden = true; start.disabled = false; stop.disabled = true;
+            result.textContent = error.name === "NotAllowedError" ? "Kamera izni reddedildi. Tarayıcı ayarlarından bu site için kameraya izin verin." : error.name === "NotFoundError" ? "Cihazda kullanılabilir kamera bulunamadı." : (error.message || "Kamera açılamadı. Kamera iznini kontrol edin.");
         }
     });
 }
-
 function setupOfflineDrafts() {
     const status = document.getElementById("connection-status");
     if (!("indexedDB" in window)) return;
