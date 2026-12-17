@@ -98,15 +98,25 @@ def get_products(cur):
 
 
 def get_locations(cur):
-    result = cur.execute("""
-        SELECT l.location_id AS id, l.location_code AS code,
-               COALESCE(l.description, l.location_code) AS name,
-               w.warehouse_name
-        FROM locations l
-        JOIN warehouses w ON w.warehouse_id = l.warehouse_id
-        WHERE l.is_active = TRUE AND w.is_active = TRUE
-        ORDER BY w.warehouse_name, l.location_code
-    """)
+    if session.get("role") == "MANAGER":
+        result = cur.execute("""
+            SELECT l.location_id AS id, l.location_code AS code,
+                   COALESCE(l.description, l.location_code) AS name,
+                   w.warehouse_name
+            FROM locations l JOIN warehouses w ON w.warehouse_id = l.warehouse_id
+            WHERE l.is_active = TRUE AND w.is_active = TRUE
+            ORDER BY w.warehouse_name, l.location_code
+        """)
+    else:
+        result = cur.execute("""
+            SELECT l.location_id AS id, l.location_code AS code,
+                   COALESCE(l.description, l.location_code) AS name,
+                   w.warehouse_name
+            FROM locations l JOIN warehouses w ON w.warehouse_id = l.warehouse_id
+            JOIN user_warehouses uw ON uw.warehouse_id = w.warehouse_id
+            WHERE l.is_active = TRUE AND w.is_active = TRUE AND uw.user_id = %s
+            ORDER BY w.warehouse_name, l.location_code
+        """, (session.get("user_id"),))
     return result.fetchall()
 
 
@@ -255,6 +265,7 @@ def products():
         code = request.form.get("product_code", "").strip()
         name = request.form.get("product_name", "").strip()
         unit = request.form.get("unit", "").strip()
+        barcode = request.form.get("barcode", "").strip() or None
         description = request.form.get("description", "").strip() or None
         if not code or not name or not unit:
             flash("Ürün kodu, adı ve birimi zorunludur.", "error")
@@ -262,9 +273,9 @@ def products():
             try:
                 with get_db_connection() as conn:
                     conn.execute("""
-                        INSERT INTO products (product_code, product_name, unit, description)
-                        VALUES (%s, %s, %s, %s)
-                    """, (code, name, unit, description))
+                        INSERT INTO products (product_code, product_name, unit, description, barcode)
+                        VALUES (%s, %s, %s, %s, %s)
+                    """, (code, name, unit, description, barcode))
                 flash("Ürün başarıyla eklendi.", "success")
             except psycopg.errors.UniqueViolation:
                 flash("Bu ürün kodu zaten kullanılıyor.", "error")
