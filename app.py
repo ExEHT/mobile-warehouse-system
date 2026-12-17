@@ -842,8 +842,12 @@ def locations():
                             WHERE status='IN_TRANSIT' AND
                               (source_location_id=%s OR destination_location_id=%s))
                         """, (location_id,location_id)).fetchone()["exists"]
-                        if has_stock or has_transfer:
-                            raise ValueError("Stok veya bekleyen transfer bulunan konum pasife alınamaz.")
+                        has_count = conn.execute("""
+                            SELECT EXISTS(SELECT 1 FROM stock_counts
+                            WHERE location_id=%s AND status='PENDING')
+                        """, (location_id,)).fetchone()["exists"]
+                        if has_stock or has_transfer or has_count:
+                            raise ValueError("Stok, bekleyen transfer veya sayım bulunan konum pasife alınamaz.")
                     conn.execute("UPDATE locations SET is_active=NOT is_active WHERE location_id=%s", (location_id,))
                     flash("Konum durumu güncellendi.", "success")
                 elif action == "toggle_warehouse":
@@ -861,8 +865,13 @@ def locations():
                             JOIN locations l ON l.location_id=tr.source_location_id OR l.location_id=tr.destination_location_id
                             WHERE tr.status='IN_TRANSIT' AND l.warehouse_id=%s)
                         """, (warehouse_id,)).fetchone()["exists"]
-                        if has_stock or has_transfer:
-                            raise ValueError("Stok veya bekleyen transfer bulunan depo pasife alınamaz.")
+                        has_count = conn.execute("""
+                            SELECT EXISTS(SELECT 1 FROM stock_counts c
+                            JOIN locations l ON l.location_id=c.location_id
+                            WHERE l.warehouse_id=%s AND c.status='PENDING')
+                        """, (warehouse_id,)).fetchone()["exists"]
+                        if has_stock or has_transfer or has_count:
+                            raise ValueError("Stok, bekleyen transfer veya sayım bulunan depo pasife alınamaz.")
                     conn.execute("UPDATE warehouses SET is_active=NOT is_active WHERE warehouse_id=%s", (warehouse_id,))
                     flash("Depo durumu güncellendi.", "success")
                 elif action == "create_location":
