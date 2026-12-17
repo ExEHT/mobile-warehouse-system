@@ -1,0 +1,70 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#172554">
+    <title>{% block title %}Mobil Depo ve Stok Takip Sistemi{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="app-shell">
+        {% if session.get('user_id') %}
+            <header class="app-header">
+                <a class="brand" href="{{ url_for('dashboard') }}">
+                    <span class="brand-mark">M</span>
+                    <span>Mobil Depo Sistemi</span>
+                </a>
+
+                <div class="header-user">
+                    <span>{{ session.get('user_name', 'Kullanıcı') }}</span>
+                    <form method="POST" action="{{ url_for('logout') }}">
+                        <button type="submit" class="btn btn-secondary">
+                            Çıkış Yap
+                        </button>
+                    </form>
+                </div>
+            </header>
+
+            <nav class="app-nav" aria-label="Ana menü">
+                <a href="{{ url_for('dashboard') }}">Ana Sayfa</a>
+                <a href="{{ url_for('products') }}">Ürünler</a>
+                <a href="{{ url_for('stock') }}">Stok Durumu</a>
+                <a href="{{ url_for('operations') }}">Stok İşlemleri</a>
+                <a href="{{ url_for('transfer') }}">Transfer</a>
+                <a href="{{ url_for('transactions') }}">İşlem Geçmişi</a>
+                <a href="{{ url_for('counts') }}">Stok Sayımı</a>
+                <a href="{{ url_for('locations') }}">Depolar</a>
+
+                {% if session.get('user_role') == 'MANAGER' %}
+                    <a href="{{ url_for('users') }}">Kullanıcılar</a>
+                    <a href="{{ url_for('reports') }}">Raporlar</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+
+        <main class="app-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}" role="alert">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="app-footer">
+            <p>Mobil Depo ve Stok Takip Sistemi</p>
+            <p>© 2026 — CENG 409 System Analysis and Design</p>
+        </footer>
+    </div>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
