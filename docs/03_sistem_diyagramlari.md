@@ -347,3 +347,7 @@ Hazırlanan diyagramlar sistemin kullanıcı etkileşimlerini, süreç akışlar
 
 **Doküman:** 03 – Sistem Diyagramları  
 **Proje:** Mobil Depo ve Stok Takip Sistemi
+
+## 3.8. Gelişmiş veri modeli ilişkileri
+
+Temel ER diyagramına ProductBatches, ProductUnitConversions, UserWarehouses, TransferRequests ve TransferBatchAllocations varlıkları eklenmiştir. Products 1:N ProductBatches ve ProductUnitConversions; Locations 1:N ProductBatches; Users ile Warehouses arasındaki N:M ilişki UserWarehouses üzerinden; TransferRequests 1:N TransferBatchAllocations üzerinden modellenir. Transferde kaynak miktar dispatch sırasında ayrılır, hedef miktar yalnızca yetkili teslim alma onayında eklenir.
