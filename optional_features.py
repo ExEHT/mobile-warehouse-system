@@ -300,6 +300,27 @@ def create_transfer_request():
                 """, (product_id,source_id)).fetchone()
                 if not source or source["quantity"] < quantity:
                     raise ValueError("Kaynak depoda yeterli stok bulunmuyor.")
+                batches = conn.execute("""
+                    SELECT batch_code, expiry_date, quantity FROM product_batches
+                    WHERE product_id=%s AND location_id=%s AND quantity>0
+                      AND (expiry_date IS NULL OR expiry_date>=CURRENT_DATE)
+                    ORDER BY expiry_date NULLS LAST, created_at, batch_id FOR UPDATE
+                """, (product_id,source_id)).fetchall()
+                if sum((b["quantity"] for b in batches), Decimal("0")) < quantity:
+                    raise ValueError("Transfer için süresi geçmemiş parti stoğu yetersiz.")
+                allocations = []
+                remaining = quantity
+                for batch in batches:
+                    take = min(remaining, batch["quantity"])
+                    if take:
+                        conn.execute("""
+                            UPDATE product_batches SET quantity=quantity-%s
+                            WHERE product_id=%s AND location_id=%s AND batch_code=%s
+                        """, (take,product_id,source_id,batch["batch_code"]))
+                        allocations.append((batch["batch_code"],batch["expiry_date"],take))
+                        remaining -= take
+                    if remaining == 0:
+                        break
                 conn.execute("""
                     UPDATE stock SET quantity=quantity-%s,updated_at=CURRENT_TIMESTAMP
                     WHERE product_id=%s AND location_id=%s
@@ -311,13 +332,19 @@ def create_transfer_request():
                     VALUES(%s,%s,'TRANSFER',%s,%s,%s,%s,%s) RETURNING transaction_id
                 """, (product_id,session["user_id"],source_id,destination_id,quantity,
                       notes or "Hedef depo teslimi bekleniyor",request_key)).fetchone()
-                conn.execute("""
+                transfer_row = conn.execute("""
                     INSERT INTO transfer_requests
                     (transaction_id,product_id,source_location_id,destination_location_id,
                      quantity,requested_by,notes,request_key)
-                    VALUES(%s,%s,%s,%s,%s,%s,%s,%s)
+                    VALUES(%s,%s,%s,%s,%s,%s,%s,%s) RETURNING transfer_id
                 """, (tx["transaction_id"],product_id,source_id,destination_id,quantity,
-                      session["user_id"],notes,request_key))
+                      session["user_id"],notes,request_key)).fetchone()
+                for batch_code, expiry_date, allocated in allocations:
+                    conn.execute("""
+                        INSERT INTO transfer_batch_allocations
+                        (transfer_id,batch_code,expiry_date,quantity)
+                        VALUES(%s,%s,%s,%s)
+                    """, (transfer_row["transfer_id"],batch_code,expiry_date,allocated))
                 refresh_critical_notification(conn,product_id,source_id)
         flash("Transfer yola çıktı. Hedef depo teslim aldığında stoklarına eklenecek.", "success")
     except ValueError as exc:
@@ -352,6 +379,18 @@ def receive_transfer_request(transfer_id):
                     UPDATE stock SET quantity=quantity+%s,updated_at=CURRENT_TIMESTAMP
                     WHERE product_id=%s AND location_id=%s
                 """, (transfer["quantity"],transfer["product_id"],transfer["destination_location_id"]))
+                allocations = conn.execute("""
+                    SELECT batch_code,expiry_date,quantity FROM transfer_batch_allocations
+                    WHERE transfer_id=%s ORDER BY allocation_id
+                """, (transfer_id,)).fetchall()
+                for allocation in allocations:
+                    conn.execute("""
+                        INSERT INTO product_batches(product_id,location_id,batch_code,expiry_date,quantity)
+                        VALUES(%s,%s,%s,%s,%s)
+                        ON CONFLICT(product_id,location_id,batch_code)
+                        DO UPDATE SET quantity=product_batches.quantity+EXCLUDED.quantity
+                    """, (transfer["product_id"],transfer["destination_location_id"],
+                          allocation["batch_code"],allocation["expiry_date"],allocation["quantity"]))
                 conn.execute("""
                     UPDATE transfer_requests SET status='RECEIVED',received_by=%s,
                       received_at=CURRENT_TIMESTAMP WHERE transfer_id=%s
