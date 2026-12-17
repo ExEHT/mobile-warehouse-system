@@ -18,8 +18,10 @@
         <a href="{{ url_for('dashboard') }}" class="nav-link">▦ Genel Bakış</a>
         <a href="{{ url_for('products') }}" class="nav-link">▤ Ürünler</a>
         <a href="{{ url_for('stock') }}" class="nav-link">▣ Stok Durumu</a>
+        <a href="{{ url_for('operations') }}" class="nav-link">＋ Stok Giriş / Çıkış</a>
         <a href="{{ url_for('transactions') }}" class="nav-link active">↔ Stok Hareketleri</a>
         <a href="{{ url_for('transfer') }}" class="nav-link">⇄ Depo Transferi</a>
+        <a href="{{ url_for('locations') }}" class="nav-link">⌂ Depo / Raflar</a>
         {% if role == 'MANAGER' %}
         <div class="nav-section-title">YÖNETİM</div>
         <a href="{{ url_for('counts') }}" class="nav-link">✓ Stok Sayımı</a>
