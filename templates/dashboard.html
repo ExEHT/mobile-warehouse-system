@@ -28,8 +28,14 @@
             <a href="{{ url_for('transactions') }}" class="nav-link">
                 <span>↔</span> Stok Hareketleri
             </a>
+            <a href="{{ url_for('operations') }}" class="nav-link">
+                <span>＋</span> Stok Giriş / Çıkış
+            </a>
             <a href="{{ url_for('transfer') }}" class="nav-link">
                 <span>⇄</span> Depo Transferi
+            </a>
+            <a href="{{ url_for('locations') }}" class="nav-link">
+                <span>⌂</span> Depo / Raflar
             </a>
 
             {% if role == 'MANAGER' %}
@@ -47,9 +53,11 @@
         </nav>
 
         <div class="sidebar-bottom">
-            <a href="{{ url_for('logout') }}" class="nav-link logout-link">
-                <span>↪</span> Oturumu Kapat
-            </a>
+            <form method="POST" action="{{ url_for('logout') }}">
+                <button type="submit" class="nav-link logout-link">
+                    <span>↪</span> Oturumu Kapat
+                </button>
+            </form>
         </div>
     </aside>
 
@@ -141,10 +149,22 @@
                 <small>Güncel stok miktarlarını gör</small>
             </a>
 
+            <a href="{{ url_for('counts') }}" class="action-card">
+                <span class="action-icon">✓</span>
+                <strong>Stok Sayımı</strong>
+                <small>Fiziksel sayım kaydı oluştur</small>
+            </a>
+
             <a href="{{ url_for('transactions') }}" class="action-card">
                 <span class="action-icon">↔</span>
                 <strong>Stok Hareketleri</strong>
                 <small>İşlem geçmişini incele</small>
+            </a>
+
+            <a href="{{ url_for('operations') }}" class="action-card">
+                <span class="action-icon">＋</span>
+                <strong>Stok Giriş / Çıkış</strong>
+                <small>Stok miktarını güncelle</small>
             </a>
 
             <a href="{{ url_for('transfer') }}" class="action-card">
