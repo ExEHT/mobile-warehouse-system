@@ -128,6 +128,8 @@ function setupOfflineDrafts() {
         form.addEventListener("submit", async event => {
             if (navigator.onLine !== false) return;
             event.preventDefault();
+            if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) return;
+            event.stopImmediatePropagation();
             const fields = [];
             new FormData(form).forEach((value, key) => {
                 if (key !== "csrf_token" && typeof value === "string") fields.push([key, value]);
