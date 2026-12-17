@@ -31,6 +31,7 @@
             <h2>Yeni Transfer Oluştur</h2>
 
             <form method="POST" action="{{ url_for('transfer') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="product_id">Ürün</label>
                     <select id="product_id" name="product_id" required>
