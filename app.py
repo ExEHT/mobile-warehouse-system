@@ -39,7 +39,11 @@ def inject_csrf_token():
         if "_csrf_token" not in session:
             session["_csrf_token"] = secrets.token_urlsafe(32)
         return session["_csrf_token"]
-    return {"csrf_token": csrf_token}
+    return {
+        "csrf_token": csrf_token,
+        "name": session.get("full_name", "Kullanıcı"),
+        "role": session.get("role", "STAFF"),
+    }
 
 
 if not app.config["SECRET_KEY"]:
