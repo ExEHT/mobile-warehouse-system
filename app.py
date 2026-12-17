@@ -387,9 +387,15 @@ def operations():
             product_id = int(request.form.get("product_id", ""))
             location_id = int(request.form.get("location_id", ""))
             quantity = positive_number(request.form.get("quantity"))
+            unit_code = request.form.get("unit_code", "").strip()
+            batch_code = request.form.get("batch_code", "").strip()
+            expiry_raw = request.form.get("expiry_date", "").strip()
+            expiry = date.fromisoformat(expiry_raw) if expiry_raw else None
             notes = request.form.get("notes", "").strip() or None
             request_key = str(uuid.UUID(request.form.get("request_key", "")))
             quarantine = transaction_type == "DAMAGED_IN"
+            if expiry and expiry < date.today():
+                raise ValueError("Son kullanma tarihi geçmiş parti stoğa alınamaz.")
             if quarantine:
                 if not notes:
                     raise ValueError("Hasarlı ürün kaydı için hasar açıklaması zorunludur.")
@@ -397,6 +403,20 @@ def operations():
                 notes = "KARANTİNA / HASARLI ÜRÜN: " + notes
             with get_db_connection() as conn:
                 with conn.transaction():
+                    product = conn.execute(
+                        "SELECT unit FROM products WHERE product_id=%s AND is_active=TRUE",
+                        (product_id,),
+                    ).fetchone()
+                    if not product:
+                        raise ValueError("Aktif ürün bulunamadı.")
+                    if unit_code and unit_code.upper() != product["unit"].upper():
+                        conversion = conn.execute("""
+                            SELECT factor_to_base FROM product_unit_conversions
+                            WHERE product_id=%s AND UPPER(unit_code)=UPPER(%s)
+                        """, (product_id, unit_code)).fetchone()
+                        if not conversion:
+                            raise ValueError("Bu ürün için seçilen birime dönüşüm tanımlanmamış.")
+                        quantity *= conversion["factor_to_base"]
                     if quarantine:
                         location = conn.execute("""
                             SELECT location_id FROM locations
@@ -405,41 +425,74 @@ def operations():
                                    OR UPPER(COALESCE(description,'')) LIKE '%%KARANTINA%%')
                         """, (location_id,)).fetchone()
                         if not location:
-                            raise ValueError("Hasarlı ürün yalnızca KARANTINA adlı/etiketli konuma alınabilir.")
+                            raise ValueError("Hasarlı ürün yalnızca KARANTİNA adlı/etiketli konuma alınabilir.")
                     if transaction_type == "IN":
+                        batch_code = batch_code or f"LOT-{request_key[:8]}"
                         conn.execute("""
-                            INSERT INTO stock (product_id, location_id, quantity)
-                            VALUES (%s, %s, 0)
-                            ON CONFLICT (product_id, location_id) DO NOTHING
-                        """, (product_id, location_id))
+                            INSERT INTO product_batches
+                              (product_id,location_id,batch_code,expiry_date,quantity,request_key)
+                            VALUES (%s,%s,%s,%s,%s,%s)
+                            ON CONFLICT(product_id,location_id,batch_code)
+                            DO UPDATE SET expiry_date=EXCLUDED.expiry_date,
+                              quantity=product_batches.quantity+EXCLUDED.quantity
+                        """, (product_id,location_id,batch_code,expiry,quantity,request_key))
                         conn.execute("""
-                            UPDATE stock SET quantity = quantity + %s,
-                                updated_at = CURRENT_TIMESTAMP
-                            WHERE product_id = %s AND location_id = %s
-                        """, (quantity, product_id, location_id))
+                            INSERT INTO stock(product_id,location_id,quantity)
+                            VALUES(%s,%s,0) ON CONFLICT(product_id,location_id) DO NOTHING
+                        """, (product_id,location_id))
+                        conn.execute("""
+                            UPDATE stock SET quantity=quantity+%s,updated_at=CURRENT_TIMESTAMP
+                            WHERE product_id=%s AND location_id=%s
+                        """, (quantity,product_id,location_id))
                         source_id, destination_id = None, location_id
                     else:
                         row = conn.execute("""
-                            SELECT stock_id, quantity FROM stock
-                            WHERE product_id = %s AND location_id = %s
-                            FOR UPDATE
-                        """, (product_id, location_id)).fetchone()
+                            SELECT stock_id,quantity FROM stock
+                            WHERE product_id=%s AND location_id=%s FOR UPDATE
+                        """, (product_id,location_id)).fetchone()
                         if not row or row["quantity"] < quantity:
                             raise ValueError("Yetersiz stok. Çıkış işlemi yapılamadı.")
+                        batch_total = conn.execute("""
+                            SELECT COALESCE(SUM(quantity),0) AS total FROM product_batches
+                            WHERE product_id=%s AND location_id=%s
+                        """, (product_id,location_id)).fetchone()["total"]
+                        if batch_total == 0 and row["quantity"] > 0:
+                            conn.execute("""
+                                INSERT INTO product_batches(product_id,location_id,batch_code,quantity)
+                                VALUES(%s,%s,%s,%s)
+                                ON CONFLICT(product_id,location_id,batch_code) DO NOTHING
+                            """, (product_id,location_id,f"LEGACY-{product_id}-{location_id}",row["quantity"]))
+                        batches = conn.execute("""
+                            SELECT batch_id,quantity FROM product_batches
+                            WHERE product_id=%s AND location_id=%s AND quantity>0
+                              AND (expiry_date IS NULL OR expiry_date>=CURRENT_DATE)
+                            ORDER BY expiry_date NULLS LAST,created_at,batch_id FOR UPDATE
+                        """, (product_id,location_id)).fetchall()
+                        available = sum((item["quantity"] for item in batches), Decimal("0"))
+                        if available < quantity:
+                            raise ValueError("Süresi geçmemiş parti stoğu yetersiz.")
+                        remaining = quantity
+                        for batch in batches:
+                            take = min(remaining,batch["quantity"])
+                            if take:
+                                conn.execute("UPDATE product_batches SET quantity=quantity-%s WHERE batch_id=%s",
+                                             (take,batch["batch_id"]))
+                                remaining -= take
+                            if remaining == 0:
+                                break
                         conn.execute("""
-                            UPDATE stock SET quantity = quantity - %s,
-                                updated_at = CURRENT_TIMESTAMP
-                            WHERE stock_id = %s
-                        """, (quantity, row["stock_id"]))
+                            UPDATE stock SET quantity=quantity-%s,updated_at=CURRENT_TIMESTAMP
+                            WHERE stock_id=%s
+                        """, (quantity,row["stock_id"]))
                         source_id, destination_id = location_id, None
                     conn.execute("""
                         INSERT INTO stock_transactions
-                            (product_id, user_id, transaction_type, source_location_id,
-                             destination_location_id, quantity, description, request_key)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                    """, (product_id, session["user_id"], transaction_type,
-                          source_id, destination_id, quantity, notes, request_key))
-                    refresh_critical_notification(conn, product_id, location_id)
+                            (product_id,user_id,transaction_type,source_location_id,
+                             destination_location_id,quantity,description,request_key)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+                    """, (product_id,session["user_id"],transaction_type,
+                          source_id,destination_id,quantity,notes,request_key))
+                    refresh_critical_notification(conn,product_id,location_id)
             flash("Stok işlemi başarıyla kaydedildi.", "success")
         except ValueError as exc:
             flash(str(exc), "error")
