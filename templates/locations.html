@@ -32,6 +32,7 @@
                 <h2>Yeni Depo Oluştur</h2>
 
                 <form method="POST" action="{{ url_for('locations') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="action" value="create_warehouse">
 
                     <div class="form-group">
@@ -76,6 +77,7 @@
                 <h2>Yeni Raf / Konum Oluştur</h2>
 
                 <form method="POST" action="{{ url_for('locations') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="action" value="create_location">
 
                     <div class="form-group">
