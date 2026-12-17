@@ -12,7 +12,7 @@ A responsive warehouse and inventory tracking web application developed for the 
 - Current stock and transaction history
 - Critical stock monitoring by location
 - Physical stock counts with manager approval
-- CSRF protection for POST forms
+- CSRF protection for POST forms\n- Network interruption warning and blocked form submissions while the browser is offline
 - PostgreSQL persistence
 - Responsive mobile-friendly interface
 - Unit and PostgreSQL integration tests
@@ -120,7 +120,7 @@ See [the Turkish deployment guide](docs/06_canli_yayin_rehberi.md) for the compl
 
 Free hosting has limitations: the Render service sleeps after inactivity and Neon free resources have quotas. This configuration is intended for a course demonstration, not a production-critical warehouse.
 
-## Health check
+## Network connectivity\n\nThe application requires an internet connection to communicate with the hosted Flask server and PostgreSQL database. It does not provide offline stock operations or an offline sync queue. The interface detects browser offline/online events, blocks form submissions when the browser reports offline, and asks users to verify the transaction history after reconnection instead of automatically resending an uncertain operation.\n\n## Health check
 
 The `/health` endpoint checks database connectivity. A successful response is:
 
