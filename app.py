@@ -833,18 +833,28 @@ def locations():
             flash("Depo veya konum kaydedilemedi.", "error")
         return redirect(url_for("locations"))
     with get_db_connection() as conn:
+        staff_id = None if session.get("role") == "MANAGER" else session.get("user_id")
         warehouses = conn.execute("""
-            SELECT warehouse_id AS id, warehouse_code AS code,
-                   warehouse_name AS name, address, is_active
-            FROM warehouses ORDER BY warehouse_name
-        """).fetchall()
+            SELECT w.warehouse_id AS id, w.warehouse_code AS code,
+                   w.warehouse_name AS name, w.address, w.is_active
+            FROM warehouses w
+            WHERE (%s::bigint IS NULL OR EXISTS (
+                SELECT 1 FROM user_warehouses uw
+                WHERE uw.user_id=%s AND uw.warehouse_id=w.warehouse_id
+            ))
+            ORDER BY w.warehouse_name
+        """, (staff_id, staff_id)).fetchall()
         location_rows = conn.execute("""
             SELECT l.location_id AS id, l.location_code AS code,
                    COALESCE(l.description, l.location_code) AS name,
                    l.is_active, w.warehouse_name
             FROM locations l JOIN warehouses w ON w.warehouse_id = l.warehouse_id
+            WHERE (%s::bigint IS NULL OR EXISTS (
+                SELECT 1 FROM user_warehouses uw
+                WHERE uw.user_id=%s AND uw.warehouse_id=w.warehouse_id
+            ))
             ORDER BY w.warehouse_name, l.location_code
-        """).fetchall()
+        """, (staff_id, staff_id)).fetchall()
     return render_template("locations.html", warehouses=warehouses,
                            locations=location_rows, role=session.get("role"))
 
