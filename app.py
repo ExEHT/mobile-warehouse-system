@@ -581,8 +581,8 @@ def reports():
             SELECT
               (SELECT COUNT(*) FROM products WHERE is_active = TRUE) AS product_count,
               (SELECT COALESCE(SUM(quantity), 0) FROM stock) AS total_stock,
-              (SELECT COUNT(*) FROM stock WHERE critical_level > 0
-                AND quantity <= critical_level) AS critical_count,
+              (SELECT COUNT(DISTINCT product_id) FROM stock
+                WHERE critical_level > 0 AND quantity <= critical_level) AS critical_count,
               (SELECT COUNT(*) FROM stock_transactions
                 WHERE (%s::date IS NULL OR created_at::date >= %s::date)
                   AND (%s::date IS NULL OR created_at::date <= %s::date)
@@ -602,14 +602,18 @@ def reports():
         """, (start_value, start_value, end_value, end_value,
               transaction_type, transaction_type)).fetchall()
         critical_rows = conn.execute("""
-            SELECT p.product_code AS code, p.product_name AS name,
-                   SUM(s.quantity) AS current_stock,
-                   MAX(s.critical_level) AS minimum_stock
-            FROM stock s JOIN products p ON p.product_id = s.product_id
+            SELECT p.product_code AS code,
+                   p.product_name || ' (' || w.warehouse_name || ' / ' ||
+                       l.location_code || ')' AS name,
+                   s.quantity AS current_stock,
+                   s.critical_level AS minimum_stock
+            FROM stock s
+            JOIN products p ON p.product_id = s.product_id
+            JOIN locations l ON l.location_id = s.location_id
+            JOIN warehouses w ON w.warehouse_id = l.warehouse_id
             WHERE s.critical_level > 0
-            GROUP BY p.product_id, p.product_code, p.product_name
-            HAVING SUM(s.quantity) <= MAX(s.critical_level)
-            ORDER BY p.product_name
+              AND s.quantity <= s.critical_level
+            ORDER BY p.product_name, w.warehouse_name, l.location_code
         """).fetchall()
     return render_template("reports.html", **stats, transactions=report_rows,
                            critical_products=critical_rows, start_date=start_date,
