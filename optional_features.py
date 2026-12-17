@@ -418,3 +418,60 @@ def expired_batches():
             ORDER BY b.expiry_date
         """).fetchall()
     return jsonify([dict(row) for row in rows])
+
+
+@app.before_request
+def enforce_staff_warehouse_scope():
+    if request.method != "POST" or session.get("role") != "STAFF":
+        return None
+    endpoint = request.endpoint or ""
+    location_fields = {
+        "operations": ("location_id",),
+        "transfer": ("source_location_id", "destination_location_id"),
+        "counts": ("location_id",),
+        "receive_batch": ("location_id",),
+        "issue_batch": ("location_id",),
+        "create_transfer_request": ("source_location_id",),
+    }
+    fields = location_fields.get(endpoint, ())
+    if not fields:
+        return None
+    try:
+        with get_db_connection() as conn:
+            for field in fields:
+                value = request.form.get(field, "")
+                if not value.isdigit() or not _location_allowed(
+                    conn, int(value), session["user_id"], session["role"]
+                ):
+                    flash("Bu depo/raf için erişim yetkiniz bulunmuyor.", "error")
+                    return redirect(request.referrer or url_for("dashboard"))
+    except Exception:
+        app.logger.exception("Warehouse access validation failed")
+        return "Depo erişimi doğrulanamadı.", 503
+    return None
+
+
+@app.route("/advanced/barcode", methods=["POST"])
+@manager_required
+def save_product_barcode():
+    try:
+        product_id = int(request.form.get("product_id", ""))
+        barcode = request.form.get("barcode", "").strip()
+        if not barcode or len(barcode) > 100:
+            raise ValueError("Barkod 1-100 karakter olmalıdır.")
+        with get_db_connection() as conn:
+            result = conn.execute(
+                "UPDATE products SET barcode=%s WHERE product_id=%s AND is_active=TRUE",
+                (barcode, product_id),
+            )
+            if result.rowcount != 1:
+                raise ValueError("Aktif ürün bulunamadı.")
+        flash("Ürün barkodu kaydedildi.", "success")
+    except ValueError as exc:
+        flash(str(exc), "error")
+    except psycopg.errors.UniqueViolation:
+        flash("Bu barkod başka bir ürüne atanmış.", "error")
+    except Exception:
+        app.logger.exception("Barcode save failed")
+        flash("Barkod kaydedilemedi.", "error")
+    return redirect(url_for("advanced_features"))
