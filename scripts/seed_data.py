@@ -3,7 +3,6 @@ import os
 import sys
 
 import psycopg
-from psycopg.rows import dict_row
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -14,143 +13,110 @@ if not DATABASE_URL:
     sys.exit("ERROR: DATABASE_URL is not configured.")
 
 WAREHOUSES = [
-    {
-        "code": "DEP-001",
-        "name": "Merkez Depo",
-        "address": "Merkez Depo - Demo",
-    },
-    {
-        "code": "DEP-002",
-        "name": "Yedek Depo",
-        "address": "Yedek Depo - Demo",
-    },
+    ("DEP-001", "Merkez Depo", "Merkez Depo - Demo"),
+    ("DEP-002", "Yedek Depo", "Yedek Depo - Demo"),
 ]
 
 PRODUCTS = [
-    {
-        "code": "URN-001",
-        "name": "Koli Bandı",
-        "description": "Standart ambalaj koli bandı",
-        "unit": "ADET",
-        "minimum_stock": 20,
-    },
-    {
-        "code": "URN-002",
-        "name": "Karton Kutu",
-        "description": "Orta boy ambalaj kutusu",
-        "unit": "ADET",
-        "minimum_stock": 15,
-    },
-    {
-        "code": "URN-003",
-        "name": "Balonlu Naylon",
-        "description": "Koruyucu ambalaj malzemesi",
-        "unit": "METRE",
-        "minimum_stock": 30,
-    },
+    ("URN-001", "Koli Bandı", "ADET", "Standart ambalaj koli bandı"),
+    ("URN-002", "Karton Kutu", "ADET", "Orta boy ambalaj kutusu"),
+    ("URN-003", "Balonlu Naylon", "METRE", "Koruyucu ambalaj malzemesi"),
+]
+
+LOCATIONS = [
+    ("DEP-001", "RAF-A01", "A Rafı"),
+    ("DEP-001", "RAF-B01", "B Rafı"),
+    ("DEP-002", "RAF-C01", "C Rafı"),
+]
+
+INITIAL_STOCK = [
+    ("URN-001", "DEP-001", "RAF-A01", 50, 20),
+    ("URN-002", "DEP-001", "RAF-A01", 10, 15),
+    ("URN-003", "DEP-001", "RAF-B01", 25, 30),
 ]
 
 
 def seed_database():
-    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
+    with psycopg.connect(DATABASE_URL) as conn:
         with conn.cursor() as cur:
             warehouse_ids = {}
 
-            for warehouse in WAREHOUSES:
+            for code, name, address in WAREHOUSES:
                 cur.execute(
                     """
-                    INSERT INTO warehouses (code, name, address, is_active)
-                    VALUES (%s, %s, %s, TRUE)
-                    ON CONFLICT (code)
+                    INSERT INTO warehouses
+                        (warehouse_code, warehouse_name, address)
+                    VALUES (%s, %s, %s)
+                    ON CONFLICT (warehouse_code)
                     DO UPDATE SET
-                        name = EXCLUDED.name,
+                        warehouse_name = EXCLUDED.warehouse_name,
                         address = EXCLUDED.address
-                    RETURNING id
+                    RETURNING warehouse_id
                     """,
-                    (
-                        warehouse["code"],
-                        warehouse["name"],
-                        warehouse["address"],
-                    ),
+                    (code, name, address),
                 )
-                warehouse_ids[warehouse["code"]] = cur.fetchone()["id"]
-
-            location_ids = {}
-
-            locations_to_create = [
-                ("DEP-001", "RAF-A01", "A Rafı"),
-                ("DEP-001", "RAF-B01", "B Rafı"),
-                ("DEP-002", "RAF-C01", "C Rafı"),
-            ]
-
-            for warehouse_code, code, name in locations_to_create:
-                cur.execute(
-                    """
-                    INSERT INTO locations
-                        (warehouse_id, code, name, is_active)
-                    VALUES (%s, %s, %s, TRUE)
-                    ON CONFLICT (warehouse_id, code)
-                    DO UPDATE SET name = EXCLUDED.name
-                    RETURNING id
-                    """,
-                    (warehouse_ids[warehouse_code], code, name),
-                )
-                location_ids[code] = cur.fetchone()["id"]
+                warehouse_ids[code] = cur.fetchone()[0]
 
             product_ids = {}
 
-            for product in PRODUCTS:
+            for code, name, unit, description in PRODUCTS:
                 cur.execute(
                     """
                     INSERT INTO products
-                        (code, name, description, unit, minimum_stock, is_active)
-                    VALUES (%s, %s, %s, %s, %s, TRUE)
-                    ON CONFLICT (code)
+                        (product_code, product_name, unit, description)
+                    VALUES (%s, %s, %s, %s)
+                    ON CONFLICT (product_code)
                     DO UPDATE SET
-                        name = EXCLUDED.name,
-                        description = EXCLUDED.description,
+                        product_name = EXCLUDED.product_name,
                         unit = EXCLUDED.unit,
-                        minimum_stock = EXCLUDED.minimum_stock
-                    RETURNING id
+                        description = EXCLUDED.description
+                    RETURNING product_id
                     """,
-                    (
-                        product["code"],
-                        product["name"],
-                        product["description"],
-                        product["unit"],
-                        product["minimum_stock"],
-                    ),
+                    (code, name, unit, description),
                 )
-                product_ids[product["code"]] = cur.fetchone()["id"]
+                product_ids[code] = cur.fetchone()[0]
 
-            initial_stock = [
-                ("URN-001", "RAF-A01", 50),
-                ("URN-002", "RAF-A01", 10),
-                ("URN-003", "RAF-B01", 25),
-            ]
+            location_ids = {}
 
-            for product_code, location_code, quantity in initial_stock:
+            for warehouse_code, location_code, description in LOCATIONS:
                 cur.execute(
                     """
-                    INSERT INTO stock (product_id, location_id, quantity)
+                    INSERT INTO locations
+                        (warehouse_id, location_code, description)
                     VALUES (%s, %s, %s)
+                    ON CONFLICT (warehouse_id, location_code)
+                    DO UPDATE SET description = EXCLUDED.description
+                    RETURNING location_id
+                    """,
+                    (
+                        warehouse_ids[warehouse_code],
+                        location_code,
+                        description,
+                    ),
+                )
+                location_ids[(warehouse_code, location_code)] = cur.fetchone()[0]
+
+            for product_code, warehouse_code, location_code, quantity, critical in INITIAL_STOCK:
+                cur.execute(
+                    """
+                    INSERT INTO stock
+                        (product_id, location_id, quantity, critical_level)
+                    VALUES (%s, %s, %s, %s)
                     ON CONFLICT (product_id, location_id)
                     DO NOTHING
                     """,
                     (
                         product_ids[product_code],
-                        location_ids[location_code],
+                        location_ids[(warehouse_code, location_code)],
                         quantity,
+                        critical,
                     ),
                 )
 
         conn.commit()
 
     print("Demo data created successfully.")
-    print("Warehouses: 2")
-    print("Locations: 3")
-    print("Products: 3")
-    print("Initial stock records: 3")
+    print("Warehouses: 2 | Locations: 3 | Products: 3")
 
 
 if __name__ == "__main__":
