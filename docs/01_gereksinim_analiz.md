@@ -279,7 +279,16 @@ Aşağıdaki senaryolar sistemin normal, alternatif ve hatalı durumlarda nasıl
 - Stok miktarlarının tutarlı olması sağlanacaktır.
 - Proje, ders kapsamında belirlenen işlevlerle sınırlandırılacaktır.
 
-## 1.11. Başarı Kriterleri
+## 1.11. Paydaş Analizi
+
+| Paydaş | Beklenti / İhtiyaç | Sistemdeki Rolü |
+|---|---|---|
+| Depo personeli | Ürün bulma, stok giriş/çıkış, transfer ve sayım kaydı oluşturma | STAFF |
+| Depo yöneticisi | Stok seviyelerini izleme, kritik eşikleri belirleme, sayım onayı, kullanıcı ve depo yönetimi | MANAGER |
+| Öğretim elemanı / değerlendirici | Canlı uygulamaya erişim, gereksinim ve test kanıtlarını inceleme | Değerlendirici |
+| Sistem geliştiricisi / bakım sorumlusu | Uygulama, veritabanı, güvenlik, yedekleme ve yayın sürekliliği | Teknik bakım |
+
+## 1.12. Başarı Kriterleri
 
 Proje aşağıdaki kriterlerin karşılanması durumunda başarılı kabul edilir:
 
