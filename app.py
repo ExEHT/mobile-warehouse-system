@@ -110,6 +110,38 @@ def get_locations(cur):
     return result.fetchall()
 
 
+def refresh_critical_notification(conn, product_id, location_id):
+    stock_row = conn.execute("""
+        SELECT s.quantity, s.critical_level, p.product_name, l.location_code
+        FROM stock s
+        JOIN products p ON p.product_id = s.product_id
+        JOIN locations l ON l.location_id = s.location_id
+        WHERE s.product_id = %s AND s.location_id = %s
+    """, (product_id, location_id)).fetchone()
+    if not stock_row:
+        return
+    if stock_row["critical_level"] > 0 and stock_row["quantity"] <= stock_row["critical_level"]:
+        message = (
+            f"Kritik stok: {stock_row['product_name']} / {stock_row['location_code']} "
+            f"— mevcut {stock_row['quantity']}, eşik {stock_row['critical_level']}."
+        )
+        conn.execute("""
+            INSERT INTO notifications (product_id, location_id, notification_type, message)
+            SELECT %s, %s, 'CRITICAL_STOCK', %s
+            WHERE NOT EXISTS (
+                SELECT 1 FROM notifications
+                WHERE product_id = %s AND location_id = %s
+                  AND notification_type = 'CRITICAL_STOCK' AND is_read = FALSE
+            )
+        """, (product_id, location_id, message, product_id, location_id))
+    else:
+        conn.execute("""
+            UPDATE notifications SET is_read = TRUE
+            WHERE product_id = %s AND location_id = %s
+              AND notification_type = 'CRITICAL_STOCK' AND is_read = FALSE
+        """, (product_id, location_id))
+
+
 def render_error(code, title, message):
     return render_template(
         "error.html", error_code=code, title=title, message=message
@@ -181,10 +213,15 @@ def dashboard():
                   (SELECT COUNT(*) FROM stock WHERE critical_level > 0
                     AND quantity <= critical_level) AS critical_count
             """).fetchone()
+        notifications = conn.execute("""
+            SELECT message, created_at FROM notifications
+            WHERE is_read = FALSE ORDER BY created_at DESC LIMIT 10
+        """).fetchall() if session.get("role") == "MANAGER" else []
         return render_template(
             "dashboard.html",
             name=session.get("full_name", "Kullanıcı"),
             role=session.get("role", "STAFF"),
+            notifications=notifications,
             **stats,
         )
     except Exception:
@@ -268,6 +305,7 @@ def update_critical_level():
             """, (critical_level, product_id, location_id))
             if result.rowcount != 1:
                 raise ValueError("Stok kaydı bulunamadı.")
+            refresh_critical_notification(conn, product_id, location_id)
         flash("Kritik stok seviyesi güncellendi.", "success")
     except ValueError as exc:
         flash(str(exc), "error")
@@ -390,6 +428,7 @@ def operations():
                         VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                     """, (product_id, session["user_id"], transaction_type,
                           source_id, destination_id, quantity, notes, request_key))
+                    refresh_critical_notification(conn, product_id, location_id)
             flash("Stok işlemi başarıyla kaydedildi.", "success")
         except ValueError as exc:
             flash(str(exc), "error")
@@ -450,6 +489,8 @@ def transfer():
                         VALUES (%s, %s, 'TRANSFER', %s, %s, %s, %s, %s)
                     """, (product_id, session["user_id"], source_id, destination_id,
                           quantity, notes, request_key))
+                    refresh_critical_notification(conn, product_id, source_id)
+                    refresh_critical_notification(conn, product_id, destination_id)
             flash("Stok transferi başarıyla tamamlandı.", "success")
         except ValueError as exc:
             flash(str(exc), "error")
@@ -552,6 +593,7 @@ def process_count_decision(count_id, approve):
                     UPDATE stock SET quantity = %s, updated_at = CURRENT_TIMESTAMP
                     WHERE stock_id = %s
                 """, (count["counted_quantity"], stock_row["stock_id"]))
+                refresh_critical_notification(conn, count["product_id"], count["location_id"])
                 if difference > 0:
                     t_type, source, destination, amount = "IN", None, count["location_id"], difference
                 elif difference < 0:
