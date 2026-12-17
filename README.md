@@ -1,72 +1,134 @@
-
 # Mobile Warehouse and Inventory Tracking System
 
-A mobile-friendly warehouse and inventory management system developed for the CENG 409 System Analysis and Design course.
+A responsive warehouse and inventory tracking web application developed for the CENG 409 System Analysis and Design course.
 
-## 1. Project Overview
+## Features
 
-The Mobile Warehouse and Inventory Tracking System is designed to manage warehouse operations, monitor stock levels, and record inventory movements through a responsive web application.
+- User login with hashed passwords
+- Role-based access control (STAFF and MANAGER)
+- Product catalogue and search
+- Stock entry and exit with quantity validation
+- Transfers between warehouse locations
+- Current stock and transaction history
+- Critical stock monitoring by location
+- Physical stock counts with manager approval
+- CSRF protection for POST forms
+- PostgreSQL persistence
+- Responsive mobile-friendly interface
+- Unit and PostgreSQL integration tests
 
-The system enables warehouse staff to perform stock operations while allowing warehouse managers to monitor inventory, review transaction history, and manage stock adjustments.
+## Technology
 
-## 2. Project Objectives
+- Python 3.11
+- Flask 3
+- PostgreSQL
+- Psycopg 3
+- HTML, CSS and JavaScript
+- Gunicorn
+- Pytest and GitHub Actions
 
-- Manage products and warehouse locations.
-- Record stock entries and exits.
-- Transfer products between warehouses and shelves.
-- Monitor current stock quantities.
-- Track inventory transactions and responsible users.
-- Identify critical stock levels.
-- Support inventory counting and stock adjustments.
-- Provide role-based access control.
+## Roles
 
-## 3. Main Features
+**STAFF**
+- Search products and view stock
+- Perform stock entry, exit and transfer
+- Create physical count records
 
-- User authentication
-- Role-based authorization
-- Product management and search
-- Stock entry and exit operations
-- Warehouse and shelf transfers
-- Real-time stock quantity updates
-- Inventory transaction history
-- Critical stock notifications
-- Inventory counting and adjustment
-- Responsive user interface
+**MANAGER**
+- All staff operations
+- Create products, users, warehouses and locations
+- Approve or reject stock counts
+- View management reports and critical stock
 
-## 4. User Roles
+Authorization is enforced by the backend, not only by hiding interface links.
 
-### Warehouse Staff
-- Search and view products.
-- Perform stock entry operations.
-- Perform stock exit operations.
-- Transfer stock between locations.
-- View stock information and transaction history.
+## Local setup
 
-### Warehouse Manager
-- Access warehouse management functions.
-- Review transaction history.
-- Manage critical stock thresholds.
-- Perform inventory adjustments.
-- Monitor warehouse operations.
+1. Install Python 3.11+ and PostgreSQL.
+2. Clone this repository.
+3. Create and activate a virtual environment.
+4. Install dependencies:
 
-## 5. Project Scope
+```bash
+python -m venv .venv
+# Windows PowerShell:
+.venv\\Scripts\\Activate.ps1
+# macOS/Linux:
+# source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-The project focuses on warehouse inventory operations, stock movement tracking, warehouse location management, and role-based access.
+5. Copy `.env.example` to `.env` and set:
+   - `SECRET_KEY` to a long random secret
+   - `DATABASE_URL` to your PostgreSQL connection string
+   - `SESSION_COOKIE_SECURE=false` for local HTTP development
+6. Create database tables by running `database/schema.sql` in PostgreSQL.
+7. Optionally load sample warehouses, locations, products and stock:
 
-Accounting systems, advanced ERP integrations, and external purchasing systems are outside the initial project scope.
+```bash
+python scripts/seed_data.py
+```
 
-## 6. Technology Stack
+8. Create a manager account:
 
-The implementation will use a web-based architecture with a responsive frontend, backend application logic, and persistent database storage.
+```bash
+python scripts/create_user.py
+```
 
-Final technology and deployment details will be documented as development progresses.
+The account creation script prompts for the user's name, email, role and password. Passwords must be at least 10 characters and are stored as password hashes. No demo password is committed to this repository.
 
-## 7. Testing
+9. Start the app:
 
-The application will be tested using normal, alternative, and exceptional scenarios, including insufficient stock, invalid product selection, duplicate transactions, unauthorized operations, and concurrent stock operations.
+```bash
+flask --app app run
+```
 
-## 8. Project Information
+Open `http://127.0.0.1:5000`.
+
+## Tests
+
+Install development dependencies and run unit tests:
+
+```bash
+pip install -r requirements-dev.txt
+pytest -q tests/test_app.py
+```
+
+PostgreSQL integration tests run in GitHub Actions using a temporary PostgreSQL service. To run them locally, set `DATABASE_URL` to a disposable test database and run:
+
+```bash
+pytest -q tests/test_db_integration.py
+```
+
+The integration test creates and truncates project tables. Never point it at a production database.
+
+## Deployment
+
+A Render Blueprint is included in `render.yaml`. It deploys the Flask app as a free web service. Configure `DATABASE_URL` with a PostgreSQL connection string from Neon and set a strong `SECRET_KEY` in the Render dashboard.
+
+See [the Turkish deployment guide](docs/06_canli_yayin_rehberi.md) for the complete Neon + Render setup, sample data, manager account creation and post-deployment checklist.
+
+Free hosting has limitations: the Render service sleeps after inactivity and Neon free resources have quotas. This configuration is intended for a course demonstration, not a production-critical warehouse.
+
+## Health check
+
+The `/health` endpoint checks database connectivity. A successful response is:
+
+```json
+{"status":"ok","database":"connected"}
+```
+
+## Security
+
+- Never commit `.env`, passwords, database URLs or secret keys.
+- Use separate, strong credentials for demo accounts.
+- Keep PostgreSQL credentials in hosting-provider environment variables.
+- Use HTTPS in deployment (`SESSION_COOKIE_SECURE=true`).
+- Use synthetic data for demonstrations.
+- Rotate any credential that is accidentally exposed.
+
+## Course information
 
 - Course: CENG 409 – System Analysis and Design
 - Project: Mobile Warehouse and Inventory Tracking System
-- Repository: mobile-warehouse-system
+- Repository: [ExEHT/mobile-warehouse-system](https://github.com/ExEHT/mobile-warehouse-system)
