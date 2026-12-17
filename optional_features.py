@@ -211,6 +211,7 @@ def issue_batch():
         location_id = int(request.form.get("location_id", ""))
         quantity = positive_number(request.form.get("quantity"))
         unit_code = request.form.get("unit_code", "").strip()
+        request_key = str(uuid.UUID(request.form.get("request_key", "")))
         with get_db_connection() as conn:
             quantity = _to_base_quantity(conn, product_id, quantity, unit_code)
             if not _location_allowed(conn, location_id, session["user_id"], session["role"]):
@@ -249,11 +250,13 @@ def issue_batch():
                     INSERT INTO stock_transactions
                     (product_id,user_id,transaction_type,source_location_id,quantity,description,request_key)
                     VALUES(%s,%s,'OUT',%s,%s,'FEFO parti çıkışı',%s)
-                """, (product_id,session["user_id"],location_id,quantity,uuid.uuid4()))
+                """, (product_id,session["user_id"],location_id,quantity,request_key))
                 refresh_critical_notification(conn, product_id, location_id)
         flash("Parti bazlı çıkış tamamlandı (önce son kullanma tarihi yakın parti).", "success")
     except ValueError as exc:
         flash(str(exc), "error")
+    except psycopg.errors.UniqueViolation:
+        flash("Bu parti çıkış isteği daha önce işlenmiş.", "warning")
     except Exception:
         app.logger.exception("Batch issue failed")
         flash("Parti çıkışı tamamlanamadı.", "error")
