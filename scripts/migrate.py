@@ -29,9 +29,34 @@ STATEMENTS = [
     )
     """,
     """
+    ALTER TABLE product_batches ADD COLUMN IF NOT EXISTS request_key UUID
+    """,
+    """
+    UPDATE product_batches SET request_key=gen_random_uuid() WHERE request_key IS NULL
+    """,
+    """
+    ALTER TABLE product_batches ALTER COLUMN request_key SET DEFAULT gen_random_uuid()
+    """,
+    """
+    ALTER TABLE product_batches ALTER COLUMN request_key SET NOT NULL
+    """,
+    """
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_product_batches_request_key
+      ON product_batches(request_key)
+    """,
+    """
     CREATE INDEX IF NOT EXISTS idx_batches_expiry
       ON product_batches(product_id, location_id, expiry_date)
       WHERE quantity > 0
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS transfer_batch_allocations (
+      allocation_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      transfer_id BIGINT NOT NULL REFERENCES transfer_requests(transfer_id) ON DELETE CASCADE,
+      batch_code VARCHAR(100) NOT NULL,
+      expiry_date DATE,
+      quantity NUMERIC(12,2) NOT NULL CHECK(quantity > 0)
+    )
     """,
     """
     CREATE TABLE IF NOT EXISTS product_unit_conversions (
