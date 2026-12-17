@@ -1,5 +1,7 @@
 import os
 import uuid
+import hmac
+import secrets
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from functools import wraps
@@ -7,7 +9,7 @@ from functools import wraps
 import psycopg
 from psycopg.rows import dict_row
 from dotenv import load_dotenv
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 load_dotenv()
@@ -21,6 +23,24 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=3600,
 )
 DATABASE_URL = os.getenv("DATABASE_URL")
+
+@app.before_request
+def protect_post_requests():
+    if request.method == "POST":
+        submitted = request.form.get("csrf_token", "")
+        expected = session.get("_csrf_token", "")
+        if not submitted or not expected or not hmac.compare_digest(submitted, expected):
+            abort(400)
+
+
+@app.context_processor
+def inject_csrf_token():
+    def csrf_token():
+        if "_csrf_token" not in session:
+            session["_csrf_token"] = secrets.token_urlsafe(32)
+        return session["_csrf_token"]
+    return {"csrf_token": csrf_token}
+
 
 if not app.config["SECRET_KEY"]:
     raise RuntimeError("SECRET_KEY environment variable is required.")
