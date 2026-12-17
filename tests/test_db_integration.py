@@ -363,3 +363,33 @@ def test_critical_stock_notification_is_created_and_cleared(db_client):
             ORDER BY notification_id DESC LIMIT 1
         """, (product_id, source)).fetchone()[0]
     assert is_read is True
+
+
+
+def test_count_requires_explanation(db_client):
+    client, product_id, locations = db_client
+    response = post_data(
+        client, "/counts", product_id=str(product_id),
+        location_id=str(locations[0]), counted_quantity="10", notes="",
+    )
+    assert response.status_code == 302
+    with psycopg.connect(DATABASE_URL) as conn:
+        count = conn.execute(
+            "SELECT COUNT(*) FROM stock_counts WHERE product_id=%s", (product_id,)
+        ).fetchone()[0]
+    assert count == 0
+
+
+def test_transfer_rejects_inactive_destination(db_client):
+    client, product_id, locations = db_client
+    source, destination = locations
+    post_data(client, "/locations", action="toggle_location",
+              location_id=str(destination))
+    response = post_data(
+        client, "/transfer", product_id=str(product_id),
+        source_location_id=str(source), destination_location_id=str(destination),
+        quantity="2", notes="Inactive target test",
+    )
+    assert response.status_code == 302
+    assert get_quantities(product_id, locations)[source] == Decimal("10.00")
+    assert destination not in get_quantities(product_id, locations)
