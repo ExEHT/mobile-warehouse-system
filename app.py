@@ -515,63 +515,9 @@ def operations():
 @login_required
 def transfer():
     if request.method == "POST":
-        try:
-            product_id = int(request.form.get("product_id", ""))
-            source_id = int(request.form.get("source_location_id", ""))
-            destination_id = int(request.form.get("destination_location_id", ""))
-            quantity = positive_number(request.form.get("quantity"))
-            notes = request.form.get("notes", "").strip() or None
-            request_key = str(uuid.UUID(request.form.get("request_key", "")))
-            if source_id == destination_id:
-                raise ValueError("Kaynak ve hedef konum aynı olamaz.")
-            with get_db_connection() as conn:
-                with conn.transaction():
-                    active_locations = conn.execute("""
-                        SELECT COUNT(*) AS total FROM locations l
-                        JOIN warehouses w ON w.warehouse_id = l.warehouse_id
-                        WHERE l.location_id IN (%s, %s)
-                          AND l.is_active = TRUE AND w.is_active = TRUE
-                    """, (source_id, destination_id)).fetchone()["total"]
-                    if active_locations != 2:
-                        raise ValueError("Kaynak ve hedef konumlar aktif depolarda bulunmalıdır.")
-                    source = conn.execute("""
-                        SELECT stock_id, quantity FROM stock
-                        WHERE product_id = %s AND location_id = %s FOR UPDATE
-                    """, (product_id, source_id)).fetchone()
-                    if not source or source["quantity"] < quantity:
-                        raise ValueError("Kaynak konumda yeterli stok bulunmuyor.")
-                    conn.execute("""
-                        UPDATE stock SET quantity = quantity - %s,
-                            updated_at = CURRENT_TIMESTAMP WHERE stock_id = %s
-                    """, (quantity, source["stock_id"]))
-                    conn.execute("""
-                        INSERT INTO stock (product_id, location_id, quantity)
-                        VALUES (%s, %s, 0)
-                        ON CONFLICT (product_id, location_id) DO NOTHING
-                    """, (product_id, destination_id))
-                    conn.execute("""
-                        UPDATE stock SET quantity = quantity + %s,
-                            updated_at = CURRENT_TIMESTAMP
-                        WHERE product_id = %s AND location_id = %s
-                    """, (quantity, product_id, destination_id))
-                    conn.execute("""
-                        INSERT INTO stock_transactions
-                            (product_id, user_id, transaction_type, source_location_id,
-                             destination_location_id, quantity, description, request_key)
-                        VALUES (%s, %s, 'TRANSFER', %s, %s, %s, %s, %s)
-                    """, (product_id, session["user_id"], source_id, destination_id,
-                          quantity, notes, request_key))
-                    refresh_critical_notification(conn, product_id, source_id)
-                    refresh_critical_notification(conn, product_id, destination_id)
-            flash("Stok transferi başarıyla tamamlandı.", "success")
-        except ValueError as exc:
-            flash(str(exc), "error")
-        except psycopg.errors.UniqueViolation:
-            flash("Bu transfer daha önce kaydedilmiş. Stok hareketlerini kontrol edin.", "warning")
-        except Exception:
-            app.logger.exception("Transfer failed")
-            flash("Transfer işlemi gerçekleştirilemedi.", "error")
-        return redirect(url_for("transfer"))
+        flash("Transferler artık hedef depo teslim onayıyla Gelişmiş Depo İşlemleri üzerinden yürütülür.", "warning")
+        return redirect(url_for("advanced_features"))
+
     with get_db_connection() as conn:
         products_list = get_products(conn)
         locations_list = get_locations(conn)
