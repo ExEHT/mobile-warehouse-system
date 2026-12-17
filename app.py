@@ -198,6 +198,23 @@ def products():
     if request.method == "POST":
         if session.get("role") != "MANAGER":
             return render_error(403, "Yetkisiz işlem", "Ürün eklemek için yönetici yetkisi gerekir.")
+        action = request.form.get("action", "create")
+        if action == "toggle_status":
+            try:
+                product_id = int(request.form.get("product_id", ""))
+                with get_db_connection() as conn:
+                    product = conn.execute("SELECT is_active FROM products WHERE product_id = %s FOR UPDATE", (product_id,)).fetchone()
+                    if not product:
+                        raise ValueError("Ürün bulunamadı.")
+                    if product["is_active"]:
+                        has_stock = conn.execute("SELECT EXISTS(SELECT 1 FROM stock WHERE product_id=%s AND quantity>0)", (product_id,)).fetchone()["exists"]
+                        if has_stock:
+                            raise ValueError("Stok miktarı bulunan ürün pasife alınamaz. Önce stoğu tüketin veya başka ürüne aktarın.")
+                    conn.execute("UPDATE products SET is_active = NOT is_active WHERE product_id=%s", (product_id,))
+                flash("Ürün durumu güncellendi.", "success")
+            except ValueError as exc:
+                flash(str(exc), "error")
+            return redirect(url_for("products"))
         code = request.form.get("product_code", "").strip()
         name = request.form.get("product_name", "").strip()
         unit = request.form.get("unit", "").strip()
@@ -699,6 +716,31 @@ def locations():
                         VALUES (%s, %s, %s)
                     """, (code, name, address))
                     flash("Depo oluşturuldu.", "success")
+                elif action == "toggle_location":
+                    location_id = int(request.form.get("location_id", ""))
+                    row = conn.execute("SELECT is_active FROM locations WHERE location_id=%s FOR UPDATE", (location_id,)).fetchone()
+                    if not row:
+                        raise ValueError("Konum bulunamadı.")
+                    if row["is_active"]:
+                        has_stock = conn.execute("SELECT EXISTS(SELECT 1 FROM stock WHERE location_id=%s AND quantity>0)", (location_id,)).fetchone()["exists"]
+                        if has_stock:
+                            raise ValueError("Stok bulunan konum pasife alınamaz. Önce stokları başka konuma transfer edin.")
+                    conn.execute("UPDATE locations SET is_active=NOT is_active WHERE location_id=%s", (location_id,))
+                    flash("Konum durumu güncellendi.", "success")
+                elif action == "toggle_warehouse":
+                    warehouse_id = int(request.form.get("warehouse_id", ""))
+                    row = conn.execute("SELECT is_active FROM warehouses WHERE warehouse_id=%s FOR UPDATE", (warehouse_id,)).fetchone()
+                    if not row:
+                        raise ValueError("Depo bulunamadı.")
+                    if row["is_active"]:
+                        has_stock = conn.execute("""
+                            SELECT EXISTS(SELECT 1 FROM stock s JOIN locations l ON l.location_id=s.location_id
+                            WHERE l.warehouse_id=%s AND s.quantity>0)
+                        """, (warehouse_id,)).fetchone()["exists"]
+                        if has_stock:
+                            raise ValueError("Stok bulunan depo pasife alınamaz. Önce stokları taşıyın.")
+                    conn.execute("UPDATE warehouses SET is_active=NOT is_active WHERE warehouse_id=%s", (warehouse_id,))
+                    flash("Depo durumu güncellendi.", "success")
                 elif action == "create_location":
                     warehouse_id = int(request.form.get("warehouse_id", ""))
                     code = request.form.get("location_code", "").strip()
