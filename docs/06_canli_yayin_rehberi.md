@@ -100,3 +100,9 @@ py scripts/create_user.py
 - Ücretsiz katmanlar SLA veya kesintisiz erişim garantisi vermez.
 - Önemli demo verilerinin yedeğini Neon üzerinden alın; ücretsiz katmanda otomatik yedekleme kapsamını ayrıca kontrol edin.
 - Bu kurulum ders demosu içindir; gerçek ticari depo operasyonları için yedekleme, izleme, erişim yönetimi ve ücretli/garantili altyapı gerekir.
+
+## Gelişmiş depo özellikleri için migration
+
+Migration; product_batches, product_unit_conversions, user_warehouses, transfer_requests ve transfer_batch_allocations tablolarını oluşturur ve ürün barkod alanını ekler. Mevcut aktif STAFF kullanıcıları başlangıçta aktif depolara atanır; yönetici Gelişmiş Depo İşlemleri ekranından erişimleri sınırlandırabilir.
+
+Çevrimdışı taslaklar tarayıcıda saklanır; tam çevrimdışı veritabanı veya otomatik senkronizasyon garantisi değildir. Sunucu kabul edene kadar gerçek stok hareketi sayılmaz.
