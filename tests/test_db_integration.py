@@ -146,7 +146,7 @@ def test_stock_workflow_entry_exit_transfer_and_count_approval(db_client):
 
 def test_secondary_pages_render_with_shared_user_context(db_client):
     client, _product_id, _locations = db_client
-    for path in ("/transfer", "/counts", "/operations", "/locations", "/reports"):
+    for path in ("/transfer", "/counts", "/operations", "/locations", "/reports", "/advanced"):
         response = client.get(path)
         assert response.status_code == 200, f"{path} failed: {response.status_code}"
         assert b"Integration Manager" in response.data
