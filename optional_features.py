@@ -35,16 +35,17 @@ def _to_base_quantity(conn, product_id, quantity, unit_code):
 
 
 def _location_allowed(conn, location_id, user_id, role):
+    row = conn.execute("""
+        SELECT l.warehouse_id FROM locations l
+        JOIN warehouses w ON w.warehouse_id=l.warehouse_id
+        WHERE l.location_id=%s AND l.is_active=TRUE AND w.is_active=TRUE
+    """, (location_id,)).fetchone()
+    if not row:
+        return False
     if role == "MANAGER":
         return True
     allowed = _allowed_warehouse_ids(conn, user_id, role)
-    if not allowed:
-        return False
-    row = conn.execute(
-        "SELECT warehouse_id FROM locations WHERE location_id=%s",
-        (location_id,),
-    ).fetchone()
-    return bool(row and row["warehouse_id"] in allowed)
+    return bool(allowed and row["warehouse_id"] in allowed)
 
 
 @app.route("/advanced", methods=["GET"])
