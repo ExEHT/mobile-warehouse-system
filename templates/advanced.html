@@ -19,6 +19,14 @@
 
 <section class="card">
 <h2>Barkod / QR ile Ürün Bul</h2>
+{% if role == 'MANAGER' %}
+<form method="POST" action="{{ url_for('save_product_barcode') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="form-group"><label>Barkod atanacak ürün</label><select name="product_id" required>{% for p in products %}<option value="{{ p.product_id }}">{{ p.product_code }} — {{ p.product_name }}</option>{% endfor %}</select></div>
+<div class="form-group"><label>Barkod değeri</label><input name="barcode" maxlength="100" required></div>
+<button class="btn" type="submit">Barkodu Ürüne Ata</button>
+</form>
+{% endif %}
 <button class="btn" type="button" id="send-offline-drafts">Bekleyen çevrimdışı taslakları gönder</button>
 <p>Telefon kamerası destekleniyorsa barkodu okutun; desteklenmiyorsa kodu elle yazın.</p>
 <div class="form-group"><label for="barcode-value">Barkod veya ürün kodu</label><input id="barcode-value" autocomplete="off" placeholder="Barkodu okutun veya yazın"></div>
@@ -37,9 +45,8 @@
 <div class="form-group"><label>Parti / Lot Kodu</label><input name="batch_code" required maxlength="100"></div>
 <div class="form-group"><label>Son Kullanma Tarihi (varsa)</label><input type="date" name="expiry_date"></div>
 <div class="form-group"><label>İşlem Birimi (dönüşüm tanımlıysa)</label><input name="unit_code" maxlength="20" placeholder="Temel birim için boş bırakın"></div>
-<div class="form-group"><label>İşlem Birimi (dönüşüm tanımlıysa)</label><input name="unit_code" maxlength="20" placeholder="Temel birim için boş bırakın"></div>
 <div class="form-group"><label>Miktar</label><input type="number" name="quantity" min="0.01" step="0.01" required></div>
-<div class="form-group"><label>Alternatif birim (varsa)</label><input name="unit_code" maxlength="20" placeholder="Örn. KOLI"></div>
+
 <button class="btn btn-primary" type="submit">Parti Stoğunu Kaydet</button>
 </form>
 </section>
@@ -49,11 +56,12 @@
 <div class="table-responsive"><table><thead><tr><th>Ürün</th><th>Parti</th><th>Konum</th><th>SKT</th><th>Miktar</th><th>Durum</th></tr></thead><tbody>
 {% for b in batches %}<tr><td>{{ b.product_code }} — {{ b.product_name }}</td><td>{{ b.batch_code }}</td><td>{{ b.location_code }}</td><td>{{ b.expiry_date or 'Belirtilmemiş' }}</td><td>{{ b.quantity }}</td><td>{% if b.expiry_state == 'EXPIRED' %}<span class="badge badge-danger">Süresi geçmiş</span>{% elif b.expiry_state == 'SOON' %}<span class="badge badge-warning">30 gün içinde</span>{% else %}Normal{% endif %}</td></tr>{% else %}<tr><td colspan="6">Parti kaydı bulunmuyor.</td></tr>{% endfor %}
 </tbody></table></div>
-<form method="POST" action="{{ url_for('issue_batch') }}" style="margin-top:18px">
+<form method="POST" action="{{ url_for('issue_batch') }}" data-offline-draft="true" style="margin-top:18px">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <h3>Parti Bazlı Çıkış (FEFO)</h3>
 <div class="form-group"><label>Ürün</label><select name="product_id" required><option value="">Ürün seçin</option>{% for p in products %}<option value="{{ p.product_id }}">{{ p.product_code }} — {{ p.product_name }}</option>{% endfor %}</select></div>
 <div class="form-group"><label>Konum</label><select name="location_id" required><option value="">Konum seçin</option>{% for l in locations %}<option value="{{ l.location_id }}">{{ l.warehouse_name }} — {{ l.location_code }}</option>{% endfor %}</select></div>
+<div class="form-group"><label>İşlem Birimi (dönüşüm tanımlıysa)</label><input name="unit_code" maxlength="20" placeholder="Temel birim için boş bırakın"></div>
 <div class="form-group"><label>İşlem Birimi (dönüşüm tanımlıysa)</label><input name="unit_code" maxlength="20" placeholder="Temel birim için boş bırakın"></div>
 <div class="form-group"><label>Miktar</label><input type="number" name="quantity" min="0.01" step="0.01" required></div>
 <button class="btn btn-primary" type="submit">Uygun Partilerden Çıkış Yap</button>
