@@ -462,6 +462,14 @@ def transfer():
                 raise ValueError("Kaynak ve hedef konum aynı olamaz.")
             with get_db_connection() as conn:
                 with conn.transaction():
+                    active_locations = conn.execute("""
+                        SELECT COUNT(*) AS total FROM locations l
+                        JOIN warehouses w ON w.warehouse_id = l.warehouse_id
+                        WHERE l.location_id IN (%s, %s)
+                          AND l.is_active = TRUE AND w.is_active = TRUE
+                    """, (source_id, destination_id)).fetchone()["total"]
+                    if active_locations != 2:
+                        raise ValueError("Kaynak ve hedef konumlar aktif depolarda bulunmalıdır.")
                     source = conn.execute("""
                         SELECT stock_id, quantity FROM stock
                         WHERE product_id = %s AND location_id = %s FOR UPDATE
@@ -517,6 +525,8 @@ def counts():
             location_id = int(request.form.get("location_id", ""))
             counted_quantity = positive_number(request.form.get("counted_quantity"), allow_zero=True)
             notes = request.form.get("notes", "").strip() or None
+            if not notes:
+                raise ValueError("Sayım kaydı için açıklama zorunludur.")
             request_key = str(uuid.UUID(request.form.get("request_key", "")))
             with get_db_connection() as conn:
                 with conn.transaction():
