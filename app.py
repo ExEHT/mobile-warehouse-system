@@ -462,12 +462,14 @@ def operations():
                             SELECT COALESCE(SUM(quantity),0) AS total FROM product_batches
                             WHERE product_id=%s AND location_id=%s
                         """, (product_id,location_id)).fetchone()["total"]
-                        if batch_total == 0 and row["quantity"] > 0:
+                        if batch_total < row["quantity"]:
+                            legacy_code = f"LEGACY-{product_id}-{location_id}"
                             conn.execute("""
                                 INSERT INTO product_batches(product_id,location_id,batch_code,quantity)
                                 VALUES(%s,%s,%s,%s)
-                                ON CONFLICT(product_id,location_id,batch_code) DO NOTHING
-                            """, (product_id,location_id,f"LEGACY-{product_id}-{location_id}",row["quantity"]))
+                                ON CONFLICT(product_id,location_id,batch_code)
+                                DO UPDATE SET quantity=product_batches.quantity+EXCLUDED.quantity
+                            """, (product_id,location_id,legacy_code,row["quantity"]-batch_total))
                         batches = conn.execute("""
                             SELECT batch_id,quantity FROM product_batches
                             WHERE product_id=%s AND location_id=%s AND quantity>0
