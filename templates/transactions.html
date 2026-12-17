@@ -9,17 +9,8 @@
 </head>
 <body class="dashboard-page">
 
-<aside class="sidebar">
-    <div class="sidebar-brand">
-        <div class="brand-icon">D</div>
-        <span>DepoTakip</span>
-    </div>
-    {% set active_page = 'transactions' %}
-        {% include '_sidebar.html' %}
-    <div class="sidebar-bottom">
-        <a href="{{ url_for('logout') }}" class="nav-link">↪ Oturumu Kapat</a>
-    </div>
-</aside>
+{% set active_page = 'transactions' %}
+    {% include '_sidebar.html' %}
 
 <main class="main-content">
     <header class="topbar">
