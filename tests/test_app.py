@@ -120,3 +120,20 @@ def test_offline_draft_queue_is_present_in_frontend():
     assert 'indexedDB.open("warehouse-offline", 1)' in script
     assert 'data-offline-draft="true"' in script
     assert "sunucu tarafından başarılı yanıtla işlendi" in script
+
+
+def test_offline_snapshot_requires_login(client):
+    response = client.get('/api/offline-snapshot')
+    assert response.status_code == 302
+    assert '/login' in response.headers['Location']
+
+
+def test_offline_workspace_assets_are_present():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    assert (root / 'static' / 'offline.html').exists()
+    script = (root / 'static' / 'offline.js').read_text(encoding='utf-8')
+    assert 'indexedDB.open(DB_NAME,DB_VERSION)' in script
+    assert '/api/offline-snapshot' in script
+    assert '/transfer-requests' in script
+    assert '/counts' in script
