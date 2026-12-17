@@ -126,6 +126,12 @@ See [the Turkish deployment guide](docs/06_canli_yayin_rehberi.md) for the compl
 
 Free hosting has limitations: the Render service sleeps after inactivity and Neon free resources have quotas. This configuration is intended for a course demonstration, not a production-critical warehouse.
 
+## Install on phone and PC
+
+- iPhone: open the site in Safari, tap Share, then Add to Home Screen.
+- Android: open the site in Chrome and choose Install app / Add to Home screen.
+- Windows: open the site in Microsoft Edge, open the menu, then Apps > Install this site as an app.
+
 ## Offline application and synchronization
 
 Install the PWA from the browser on iOS/Android or Windows Edge. While online, sign in and open the dashboard once so the device caches the offline workspace and downloads the signed-in user's authorized product, location and stock snapshot. If the network is lost, the service worker serves the local offline workspace. It queues stock entry, stock exit, transfer dispatch requests and physical count submissions in IndexedDB. Queued actions are not shared stock changes until accepted by the server.
