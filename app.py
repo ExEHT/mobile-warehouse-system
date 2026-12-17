@@ -213,10 +213,10 @@ def dashboard():
                   (SELECT COUNT(*) FROM stock WHERE critical_level > 0
                     AND quantity <= critical_level) AS critical_count
             """).fetchone()
-        notifications = conn.execute("""
+            notifications = conn.execute("""
             SELECT message, created_at FROM notifications
-            WHERE is_read = FALSE ORDER BY created_at DESC LIMIT 10
-        """).fetchall() if session.get("role") == "MANAGER" else []
+                WHERE is_read = FALSE ORDER BY created_at DESC LIMIT 10
+            """).fetchall() if session.get("role") == "MANAGER" else []
         return render_template(
             "dashboard.html",
             name=session.get("full_name", "Kullanıcı"),
