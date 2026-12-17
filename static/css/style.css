@@ -637,3 +637,23 @@ body,.dashboard-page{background:var(--background);color:var(--text)}
 .page-container .alert-info{background:#f1e8e2;color:#68404a}
 .dashboard-footer{color:#94868a;border-color:var(--border)}
 @media(max-width:700px){.page-header{align-items:flex-start;flex-direction:column}.page-container>.card,.page-container section.card{padding:18px}}
+
+/* NETWORK INTERRUPTION FEEDBACK */
+.connection-status {
+    position: fixed;
+    z-index: 2000;
+    top: 14px;
+    right: 14px;
+    width: min(460px, calc(100vw - 28px));
+    padding: 14px 16px;
+    border: 1px solid #d7a2a4;
+    border-radius: 12px;
+    background: #fff1ef;
+    color: #76283d;
+    box-shadow: 0 8px 28px rgba(45, 20, 28, .2);
+    font-size: 13px;
+    line-height: 1.5;
+}
+.connection-status.is-offline { background: #fff1ef; border-color: #c86b72; }
+.connection-status.is-reconnected { background: #fff8e9; border-color: #d8b46d; color: #68451c; }
+.connection-status[hidden] { display: none; }
