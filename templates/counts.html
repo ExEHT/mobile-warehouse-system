@@ -34,6 +34,7 @@
 
             <form method="POST" action="{{ url_for('counts') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="request_key" value="{{ request_key }}">
                 <div class="form-group">
                     <label for="product_id">Ürün</label>
                     <select id="product_id" name="product_id" required>
@@ -65,7 +66,7 @@
                         id="counted_quantity"
                         name="counted_quantity"
                         min="0"
-                        step="1"
+                        step="0.01"
                         required
                         placeholder="Sayım sonucunu girin">
                 </div>
