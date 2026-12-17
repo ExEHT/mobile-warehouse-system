@@ -53,7 +53,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://warehouse:warehouse-test@127.0.0.1:5432/warehouse_test
         run: |
-          python -c "import os, psycopg; conn=psycopg.connect(os.environ['DATABASE_URL']); conn.execute(open('database/schema.sql', encoding='utf-8').read()); conn.close()"
+          python -c "import os, psycopg; conn=psycopg.connect(os.environ['DATABASE_URL']); conn.execute(open('database/schema.sql', encoding='utf-8').read(), prepare=False); conn.close()"
           python scripts/migrate.py
       - name: Run PostgreSQL integration tests
         env:
