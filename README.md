@@ -100,7 +100,7 @@ pip install -r requirements-dev.txt
 pytest -q tests/test_app.py
 ```
 
-PostgreSQL integration tests run in GitHub Actions using a temporary PostgreSQL service. To run them locally, set `DATABASE_URL` to a disposable test database and run:
+The current automated suite contains 17 unit tests and 19 PostgreSQL integration tests (36 total). CI first creates a clean PostgreSQL schema and runs the additive migration smoke test, then executes the integration suite. PostgreSQL integration tests run in GitHub Actions using a temporary PostgreSQL service. To run them locally, set `DATABASE_URL` to a disposable test database and run:
 
 ```bash
 pytest -q tests/test_db_integration.py
