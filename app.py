@@ -316,7 +316,7 @@ def operations():
     if request.method == "POST":
         transaction_type = request.form.get("transaction_type", "").upper()
         try:
-            if transaction_type not in ("IN", "OUT"):
+            if transaction_type not in ("IN", "OUT", "DAMAGED_IN"):
                 raise ValueError("İşlem türü geçersiz.")
             product_id = int(request.form.get("product_id", ""))
             location_id = int(request.form.get("location_id", ""))
