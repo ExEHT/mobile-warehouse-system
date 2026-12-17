@@ -984,6 +984,12 @@ def offline_snapshot():
               ))
             ORDER BY p.product_name,w.warehouse_name,l.location_code
         """, (scope_user, scope_user)).fetchall()
+        transfer_targets = conn.execute("""
+            SELECT l.location_id, l.location_code, l.warehouse_id, w.warehouse_name
+            FROM locations l JOIN warehouses w ON w.warehouse_id=l.warehouse_id
+            WHERE l.is_active=TRUE AND w.is_active=TRUE
+            ORDER BY w.warehouse_name,l.location_code
+        """).fetchall()
     return jsonify({
         "user_id": user_id,
         "full_name": session.get("full_name", "Kullanıcı"),
