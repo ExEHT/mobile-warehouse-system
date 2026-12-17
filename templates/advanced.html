@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#76283d">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<title>Gelişmiş Depo İşlemleri | Mobil Depo</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dashboard-page">
+{% set active_page = 'advanced' %}
+{% include '_sidebar.html' %}
+<main class="main-content"><div class="page-container">
+<header class="page-header">
+<div><h1>Gelişmiş Depo İşlemleri</h1><p>Parti/son kullanma tarihi, barkod, birim dönüşümü ve teslim kontrollü transfer.</p></div>
+<div class="user-info"><strong>{{ name }}</strong><small>{{ 'Depo Yöneticisi' if role == 'MANAGER' else 'Depo Personeli' }}</small></div>
+</header>
+
+<section class="card">
+<h2>Barkod / QR ile Ürün Bul</h2>
+<p>Telefon kamerası destekleniyorsa barkodu okutun; desteklenmiyorsa kodu elle yazın.</p>
+<div class="form-group"><label for="barcode-value">Barkod veya ürün kodu</label><input id="barcode-value" autocomplete="off" placeholder="Barkodu okutun veya yazın"></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" type="button" id="barcode-lookup">Ürünü Bul</button><button class="btn" type="button" id="barcode-start">Kamerayı Aç</button><button class="btn" type="button" id="barcode-stop" disabled>Kamerayı Kapat</button></div>
+<video id="barcode-video" playsinline hidden style="width:100%;max-width:420px;margin-top:12px;border-radius:12px"></video>
+<p id="barcode-result" role="status" aria-live="polite"></p>
+</section>
+
+<section class="card">
+<h2>Parti / Lot Bazlı Stok Girişi</h2>
+<p>Her parti ayrı izlenir. Son kullanma tarihi geçmiş partiler kabul edilmez.</p>
+<form method="POST" action="{{ url_for('receive_batch') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="form-group"><label>Ürün</label><select name="product_id" required><option value="">Ürün seçin</option>{% for p in products %}<option value="{{ p.product_id }}">{{ p.product_code }} — {{ p.product_name }}</option>{% endfor %}</select></div>
+<div class="form-group"><label>Depo / Raf</label><select name="location_id" required><option value="">Konum seçin</option>{% for l in locations %}<option value="{{ l.location_id }}">{{ l.warehouse_name }} — {{ l.location_code }}</option>{% endfor %}</select></div>
+<div class="form-group"><label>Parti / Lot Kodu</label><input name="batch_code" required maxlength="100"></div>
+<div class="form-group"><label>Son Kullanma Tarihi (varsa)</label><input type="date" name="expiry_date"></div>
+<div class="form-group"><label>Miktar (temel birim)</label><input type="number" name="quantity" min="0.01" step="0.01" required></div>
+<button class="btn btn-primary" type="submit">Parti Stoğunu Kaydet</button>
+</form>
+</section>
+
+<section class="card">
+<h2>Parti / Son Kullanma Takibi</h2>
+<div class="table-responsive"><table><thead><tr><th>Ürün</th><th>Parti</th><th>Konum</th><th>SKT</th><th>Miktar</th><th>Durum</th></tr></thead><tbody>
+{% for b in batches %}<tr><td>{{ b.product_code }} — {{ b.product_name }}</td><td>{{ b.batch_code }}</td><td>{{ b.location_code }}</td><td>{{ b.expiry_date or 'Belirtilmemiş' }}</td><td>{{ b.quantity }}</td><td>{% if b.expiry_state == 'EXPIRED' %}<span class="badge badge-danger">Süresi geçmiş</span>{% elif b.expiry_state == 'SOON' %}<span class="badge badge-warning">30 gün içinde</span>{% else %}Normal{% endif %}</td></tr>{% else %}<tr><td colspan="6">Parti kaydı bulunmuyor.</td></tr>{% endfor %}
+</tbody></table></div>
+<form method="POST" action="{{ url_for('issue_batch') }}" style="margin-top:18px">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<h3>Parti Bazlı Çıkış (FEFO)</h3>
+<div class="form-group"><label>Ürün</label><select name="product_id" required><option value="">Ürün seçin</option>{% for p in products %}<option value="{{ p.product_id }}">{{ p.product_code }} — {{ p.product_name }}</option>{% endfor %}</select></div>
+<div class="form-group"><label>Konum</label><select name="location_id" required><option value="">Konum seçin</option>{% for l in locations %}<option value="{{ l.location_id }}">{{ l.warehouse_name }} — {{ l.location_code }}</option>{% endfor %}</select></div>
+<div class="form-group"><label>Miktar (temel birim)</label><input type="number" name="quantity" min="0.01" step="0.01" required></div>
+<button class="btn btn-primary" type="submit">Uygun Partilerden Çıkış Yap</button>
+</form>
+</section>
+
+<section class="card">
+<h2>Birim Dönüşümü</h2>
+<p>Katsayı, 1 alternatif birimin kaç temel birime karşılık geldiğidir. Örnek: 1 KOLI = 24 ADET için katsayı 24.</p>
+{% if role == 'MANAGER' %}
+<form method="POST" action="{{ url_for('save_unit_conversion') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="form-group"><label>Ürün</label><select name="product_id" required>{% for p in products %}<option value="{{ p.product_id }}">{{ p.product_code }} — {{ p.product_name }} (temel: {{ p.unit }})</option>{% endfor %}</select></div>
+<div class="form-group"><label>Alternatif Birim Kodu</label><input name="unit_code" required maxlength="20" placeholder="KOLI"></div>
+<div class="form-group"><label>Temel birim karşılığı</label><input type="number" name="factor_to_base" min="0.0001" step="0.0001" required placeholder="24"></div>
+<button class="btn btn-primary" type="submit">Dönüşümü Kaydet</button>
+</form>
+{% endif %}
+<div class="table-responsive"><table><thead><tr><th>Ürün</th><th>Temel Birim</th><th>Alternatif Birim</th><th>Katsayı</th></tr></thead><tbody>{% for c in conversions %}<tr><td>{{ c.product_name }}</td><td>{{ c.base_unit }}</td><td>{{ c.unit_code }}</td><td>{{ c.factor_to_base }}</td></tr>{% else %}<tr><td colspan="4">Ek dönüşüm tanımlanmamış.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section class="card">
+<h2>Depolar Arası Teslim Kontrollü Transfer</h2>
+<p>Transfer isteğinde miktar kaynak stoktan ayrılır. Hedef depo teslim aldığında hedef stoğa eklenir.</p>
+<form method="POST" action="{{ url_for('create_transfer_request') }}" data-confirm="Transfer isteğini oluşturmak istiyor musunuz?">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="request_key" value="{{ namespace(key='').key or '' }}">
+<div class="form-group"><label>Ürün</label><select name="product_id" required>{% for p in products %}<option value="{{ p.product_id }}">{{ p.product_code }} — {{ p.product_name }}</option>{% endfor %}</select></div>
+<div class="form-group"><label>Kaynak</label><select name="source_location_id" required>{% for l in locations %}<option value="{{ l.location_id }}">{{ l.warehouse_name }} — {{ l.location_code }}</option>{% endfor %}</select></div>
+<div class="form-group"><label>Hedef</label><select name="destination_location_id" required>{% for l in locations %}<option value="{{ l.location_id }}">{{ l.warehouse_name }} — {{ l.location_code }}</option>{% endfor %}</select></div>
+<div class="form-group"><label>Miktar</label><input type="number" name="quantity" min="0.01" step="0.01" required></div>
+<div class="form-group"><label>Açıklama</label><textarea name="notes" rows="2"></textarea></div>
+<button class="btn btn-primary" type="submit">Transferi Yola Çıkar</button>
+</form>
+<h3>Hedef Depo Teslim Bekleyenler</h3>
+<div class="table-responsive"><table><thead><tr><th>Ürün</th><th>Kaynak</th><th>Hedef</th><th>Miktar</th><th>İstek Sahibi</th><th>İşlem</th></tr></thead><tbody>
+{% for t in transfers %}<tr><td>{{ t.product_code }} — {{ t.product_name }}</td><td>{{ t.source_warehouse }} / {{ t.source_code }}</td><td>{{ t.destination_warehouse }} / {{ t.destination_code }}</td><td>{{ t.quantity }}</td><td>{{ t.requester }}</td><td><form method="POST" action="{{ url_for('receive_transfer_request', transfer_id=t.transfer_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary" type="submit">Teslim Aldım</button></form></td></tr>{% else %}<tr><td colspan="6">Bekleyen transfer yok.</td></tr>{% endfor %}
+</tbody></table></div>
+</section>
+
+{% if role == 'MANAGER' %}
+<section class="card">
+<h2>Personel Depo Yetkilendirmesi</h2>
+<p>Personel yalnızca atanmış depolardaki konumları görüntüleyebilir ve işlem yapabilir.</p>
+{% for u in users if u.role == 'STAFF' %}
+<form method="POST" action="{{ url_for('save_warehouse_assignments') }}" style="border-top:1px solid var(--border);padding:12px 0">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="user_id" value="{{ u.user_id }}">
+<strong>{{ u.full_name }} — {{ u.email }}</strong>
+<div class="form-group">{% for w in warehouses %}<label style="display:block"><input type="checkbox" name="warehouse_ids" value="{{ w.warehouse_id }}" {% if (u.user_id,w.warehouse_id) in assignments|map(attribute='__dict__')|list %}checked{% endif %}> {{ w.warehouse_name }}</label>{% endfor %}</div>
+<button class="btn btn-primary" type="submit">Erişimleri Kaydet</button>
+</form>
+{% endfor %}
+</section>
+{% endif %}
+</div></main>
+<script src="{{ url_for('static', filename='js/advanced.js') }}" defer></script>
+</body></html>
