@@ -992,6 +992,7 @@ def offline_snapshot():
         "captured_at": date.today().isoformat(),
         "products": [dict(row) for row in products],
         "locations": [dict(row) for row in locations],
+        "transfer_targets": [dict(row) for row in transfer_targets],
         "stock": [{**dict(row), "quantity": str(row["quantity"]),
                    "critical_level": str(row["critical_level"])} for row in stock_rows],
     })
