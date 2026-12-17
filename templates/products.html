@@ -71,6 +71,7 @@
         <section class="card" style="background:white;padding:24px;border-radius:14px;margin-bottom:22px;">
             <h2>Yeni Ürün Ekle</h2>
             <form method="POST" action="{{ url_for('products') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="product_code">Ürün Kodu</label>
                     <input id="product_code" name="product_code" required maxlength="50">
