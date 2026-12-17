@@ -110,6 +110,8 @@ def advanced_features():
         "advanced.html", batches=batches, conversions=conversions,
         users=users, warehouses=warehouses, assignments=assignments,
         transfers=transfers, products=products, locations=locations,
+        assignment_pairs={(row["user_id"], row["warehouse_id"]) for row in assignments},
+        request_key=str(uuid.uuid4()),
         role=session.get("role"), name=session.get("full_name", "Kullanıcı"),
     )
 
@@ -173,7 +175,7 @@ def receive_batch():
                     (product_id,user_id,transaction_type,destination_location_id,quantity,description,request_key)
                     VALUES(%s,%s,'IN',%s,%s,%s,%s)
                 """, (product_id,session["user_id"],location_id,quantity,
-                      f"Parti girişi: {batch_code}",uuid.uuid4()))
+                      f"Parti girişi: {batch_code}",request_key))
                 refresh_critical_notification(conn, product_id, location_id)
         flash("Parti/lot stoğu kaydedildi.", "success")
     except ValueError as exc:
