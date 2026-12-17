@@ -90,3 +90,13 @@ def test_post_with_invalid_csrf_token_is_rejected(client):
 def test_logout_rejects_get_requests(client):
     response = client.get("/logout")
     assert response.status_code == 405
+
+
+def test_connection_status_script_handles_offline_and_reconnect():
+    from pathlib import Path
+
+    script = (Path(__file__).resolve().parents[1] / "static" / "js" / "app.js").read_text(encoding="utf-8")
+    assert 'window.addEventListener("offline", handleOffline)' in script
+    assert 'window.addEventListener("online", handleOnline)' in script
+    assert "navigator.onLine === false" in script
+    assert "Sistem işlemi otomatik tekrarlamaz." in script
