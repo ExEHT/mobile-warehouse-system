@@ -22,6 +22,9 @@ app.config.update(
 )
 DATABASE_URL = os.getenv("DATABASE_URL")
 
+if not app.config["SECRET_KEY"]:
+    raise RuntimeError("SECRET_KEY environment variable is required.")
+
 
 def get_db_connection():
     if not DATABASE_URL:
