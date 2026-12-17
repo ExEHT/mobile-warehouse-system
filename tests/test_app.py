@@ -111,3 +111,12 @@ def test_frontend_supports_decimal_quantities_and_submit_lock():
     assert "Number.isInteger" not in script
     assert "button.disabled = true" in script
     assert 'button.textContent = "İşleniyor..."' in script
+
+
+def test_offline_draft_queue_is_present_in_frontend():
+    from pathlib import Path
+
+    script = (Path(__file__).resolve().parents[1] / "static" / "js" / "advanced.js").read_text(encoding="utf-8")
+    assert 'indexedDB.open("warehouse-offline", 1)' in script
+    assert 'data-offline-draft="true"' in script
+    assert "sunucu tarafından başarılı yanıtla işlendi" in script
