@@ -331,3 +331,35 @@ def test_manager_can_deactivate_empty_location(db_client):
             "SELECT is_active FROM locations WHERE location_id=%s", (locations[1],)
         ).fetchone()[0]
     assert active is False
+
+
+
+def test_critical_stock_notification_is_created_and_cleared(db_client):
+    client, product_id, locations = db_client
+    source = locations[0]
+    post_data(client, "/operations", transaction_type="OUT",
+              product_id=str(product_id), location_id=str(source),
+              quantity="9", notes="Critical threshold test")
+    with psycopg.connect(DATABASE_URL) as conn:
+        notification = conn.execute("""
+            SELECT is_read, message FROM notifications
+            WHERE product_id=%s AND location_id=%s
+              AND notification_type='CRITICAL_STOCK'
+            ORDER BY notification_id DESC LIMIT 1
+        """, (product_id, source)).fetchone()
+    assert notification is not None
+    assert notification[0] is False
+    assert "Kritik stok" in notification[1]
+    dashboard = client.get("/dashboard")
+    assert b"Kritik Stok Bildirimleri" in dashboard.data
+    post_data(client, "/operations", transaction_type="IN",
+              product_id=str(product_id), location_id=str(source),
+              quantity="10", notes="Restock")
+    with psycopg.connect(DATABASE_URL) as conn:
+        is_read = conn.execute("""
+            SELECT is_read FROM notifications
+            WHERE product_id=%s AND location_id=%s
+              AND notification_type='CRITICAL_STOCK'
+            ORDER BY notification_id DESC LIMIT 1
+        """, (product_id, source)).fetchone()[0]
+    assert is_read is True
