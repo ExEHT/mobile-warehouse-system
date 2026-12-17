@@ -32,7 +32,7 @@
         <section class="card">
             <h2>Yeni Transfer Oluştur</h2>
 
-            <form method="POST" action="{{ url_for('transfer') }}">
+            <form method="POST" action="{{ url_for('transfer') }}" data-confirm="Seçilen ürün ve miktarı hedef konuma aktarmak istediğinizi onaylıyor musunuz?">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="request_key" value="{{ request_key }}">
                 <div class="form-group">
