@@ -110,6 +110,7 @@ The integration test creates and truncates project tables. Never point it at a p
 - [Test scenarios and expected results](docs/04_test_senaryolari.md)
 - [AI-assisted development log](docs/05_yapay_zeka_gelistirme_gunlugu.md)
 - [Live deployment guide](docs/06_canli_yayin_rehberi.md)
+- [Live demo and presentation checklist](docs/07_canli_demo_ve_sunum.md)
 
 ## Deployment
 
