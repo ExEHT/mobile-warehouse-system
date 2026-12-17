@@ -60,6 +60,7 @@ def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         if "user_id" not in session:
+            flash("Oturumunuz sona erdi. Lütfen tekrar giriş yapın.", "warning")
             return redirect(url_for("login"))
         return view(*args, **kwargs)
     return wrapped
@@ -236,13 +237,36 @@ def products():
                            name=session.get("full_name"), role=session.get("role"))
 
 
+@app.route("/stock/critical-level", methods=["POST"])
+@manager_required
+def update_critical_level():
+    try:
+        product_id = int(request.form.get("product_id", ""))
+        location_id = int(request.form.get("location_id", ""))
+        critical_level = positive_number(request.form.get("critical_level"), allow_zero=True)
+        with get_db_connection() as conn:
+            result = conn.execute("""
+                UPDATE stock SET critical_level = %s, updated_at = CURRENT_TIMESTAMP
+                WHERE product_id = %s AND location_id = %s
+            """, (critical_level, product_id, location_id))
+            if result.rowcount != 1:
+                raise ValueError("Stok kaydı bulunamadı.")
+        flash("Kritik stok seviyesi güncellendi.", "success")
+    except ValueError as exc:
+        flash(str(exc), "error")
+    except Exception:
+        app.logger.exception("Critical level update failed")
+        flash("Kritik stok seviyesi güncellenemedi.", "error")
+    return redirect(url_for("stock"))
+
+
 @app.route("/stock")
 @login_required
 def stock():
     query = request.args.get("q", "").strip()
     with get_db_connection() as conn:
         rows = conn.execute("""
-            SELECT p.product_code, p.product_name, p.unit,
+            SELECT p.product_id, l.location_id, p.product_code, p.product_name, p.unit,
                    w.warehouse_name, l.location_code,
                    s.quantity, s.critical_level
             FROM stock s
@@ -263,6 +287,7 @@ def transactions():
     selected_type = request.args.get("type", "").strip().upper()
     if selected_type not in ("", "IN", "OUT", "TRANSFER"):
         selected_type = ""
+    staff_filter = session.get("user_id") if session.get("role") != "MANAGER" else None
     with get_db_connection() as conn:
         rows = conn.execute("""
             SELECT t.transaction_id, p.product_name, p.unit, t.transaction_type,
@@ -276,8 +301,10 @@ def transactions():
             LEFT JOIN locations dl ON dl.location_id = t.destination_location_id
             WHERE (%s = '' OR p.product_code ILIKE %s OR p.product_name ILIKE %s)
               AND (%s = '' OR t.transaction_type = %s)
+              AND (%s::bigint IS NULL OR t.user_id = %s)
             ORDER BY t.created_at DESC LIMIT 300
-        """, (query, f"%{query}%", f"%{query}%", selected_type, selected_type)).fetchall()
+        """, (query, f"%{query}%", f"%{query}%", selected_type, selected_type,
+              staff_filter, staff_filter)).fetchall()
     return render_template("transactions.html", transactions=rows,
                            search_query=query, selected_type=selected_type,
                            name=session.get("full_name"), role=session.get("role"))
@@ -295,8 +322,24 @@ def operations():
             location_id = int(request.form.get("location_id", ""))
             quantity = positive_number(request.form.get("quantity"))
             notes = request.form.get("notes", "").strip() or None
+            request_key = str(uuid.UUID(request.form.get("request_key", "")))
+            quarantine = transaction_type == "DAMAGED_IN"
+            if quarantine:
+                if not notes:
+                    raise ValueError("Hasarlı ürün kaydı için hasar açıklaması zorunludur.")
+                transaction_type = "IN"
+                notes = "KARANTİNA / HASARLI ÜRÜN: " + notes
             with get_db_connection() as conn:
                 with conn.transaction():
+                    if quarantine:
+                        location = conn.execute("""
+                            SELECT location_id FROM locations
+                            WHERE location_id = %s AND is_active = TRUE
+                              AND (UPPER(location_code) LIKE 'KARANTINA%%'
+                                   OR UPPER(COALESCE(description,'')) LIKE '%%KARANTINA%%')
+                        """, (location_id,)).fetchone()
+                        if not location:
+                            raise ValueError("Hasarlı ürün yalnızca KARANTINA adlı/etiketli konuma alınabilir.")
                     if transaction_type == "IN":
                         conn.execute("""
                             INSERT INTO stock (product_id, location_id, quantity)
@@ -329,10 +372,12 @@ def operations():
                              destination_location_id, quantity, description, request_key)
                         VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                     """, (product_id, session["user_id"], transaction_type,
-                          source_id, destination_id, quantity, notes, uuid.uuid4()))
+                          source_id, destination_id, quantity, notes, request_key))
             flash("Stok işlemi başarıyla kaydedildi.", "success")
         except ValueError as exc:
             flash(str(exc), "error")
+        except psycopg.errors.UniqueViolation:
+            flash("Bu işlem daha önce kaydedilmiş. Stok hareketlerini kontrol edin.", "warning")
         except Exception:
             app.logger.exception("Stock operation failed")
             flash("Stok işlemi kaydedilemedi.", "error")
@@ -342,7 +387,8 @@ def operations():
         products_list = get_products(conn)
         locations_list = get_locations(conn)
     return render_template("operations.html", products=products_list,
-                           locations=locations_list)
+                           locations=locations_list, request_key=str(uuid.uuid4()),
+                           name=session.get("full_name"), role=session.get("role"))
 
 
 @app.route("/transfer", methods=["GET", "POST"])
@@ -355,6 +401,7 @@ def transfer():
             destination_id = int(request.form.get("destination_location_id", ""))
             quantity = positive_number(request.form.get("quantity"))
             notes = request.form.get("notes", "").strip() or None
+            request_key = str(uuid.UUID(request.form.get("request_key", "")))
             if source_id == destination_id:
                 raise ValueError("Kaynak ve hedef konum aynı olamaz.")
             with get_db_connection() as conn:
@@ -385,10 +432,12 @@ def transfer():
                              destination_location_id, quantity, description, request_key)
                         VALUES (%s, %s, 'TRANSFER', %s, %s, %s, %s, %s)
                     """, (product_id, session["user_id"], source_id, destination_id,
-                          quantity, notes, uuid.uuid4()))
+                          quantity, notes, request_key))
             flash("Stok transferi başarıyla tamamlandı.", "success")
         except ValueError as exc:
             flash(str(exc), "error")
+        except psycopg.errors.UniqueViolation:
+            flash("Bu transfer daha önce kaydedilmiş. Stok hareketlerini kontrol edin.", "warning")
         except Exception:
             app.logger.exception("Transfer failed")
             flash("Transfer işlemi gerçekleştirilemedi.", "error")
@@ -396,7 +445,9 @@ def transfer():
     with get_db_connection() as conn:
         products_list = get_products(conn)
         locations_list = get_locations(conn)
-    return render_template("transfer.html", products=products_list, locations=locations_list)
+    return render_template("transfer.html", products=products_list, locations=locations_list,
+                           request_key=str(uuid.uuid4()), name=session.get("full_name"),
+                           role=session.get("role"))
 
 
 @app.route("/counts", methods=["GET", "POST"])
@@ -408,6 +459,7 @@ def counts():
             location_id = int(request.form.get("location_id", ""))
             counted_quantity = positive_number(request.form.get("counted_quantity"), allow_zero=True)
             notes = request.form.get("notes", "").strip() or None
+            request_key = str(uuid.UUID(request.form.get("request_key", "")))
             with get_db_connection() as conn:
                 with conn.transaction():
                     row = conn.execute("""
@@ -418,13 +470,15 @@ def counts():
                     conn.execute("""
                         INSERT INTO stock_counts
                             (product_id, location_id, counted_by, system_quantity,
-                             counted_quantity, notes)
-                        VALUES (%s, %s, %s, %s, %s, %s)
+                             counted_quantity, notes, request_key)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)
                     """, (product_id, location_id, session["user_id"],
-                          system_quantity, counted_quantity, notes))
+                          system_quantity, counted_quantity, notes, request_key))
             flash("Sayım kaydı oluşturuldu. Yönetici onayı bekleniyor.", "success")
         except ValueError as exc:
             flash(str(exc), "error")
+        except psycopg.errors.UniqueViolation:
+            flash("Bu sayım kaydı daha önce gönderilmiş.", "warning")
         except Exception:
             app.logger.exception("Count creation failed")
             flash("Sayım kaydı oluşturulamadı.", "error")
@@ -454,7 +508,8 @@ def counts():
             """).fetchall()
     return render_template("counts.html", products=products_list, locations=locations_list,
                            counts=count_rows, pending_counts=pending,
-                           role=session.get("role"))
+                           role=session.get("role"), request_key=str(uuid.uuid4()),
+                           name=session.get("full_name"))
 
 
 def process_count_decision(count_id, approve):
