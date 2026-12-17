@@ -1,0 +1,29 @@
+{% set active_page = active_page|default('') %}
+<aside class="sidebar">
+    <a class="sidebar-brand" href="{{ url_for('dashboard') }}">
+        <span class="brand-icon">D</span><span>DepoTakip</span>
+    </a>
+    <nav class="sidebar-nav" aria-label="Ana menü">
+        <a href="{{ url_for('dashboard') }}" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}"><span>▦</span> Genel Bakış</a>
+        <a href="{{ url_for('products') }}" class="nav-link {% if active_page == 'products' %}active{% endif %}"><span>▤</span> Ürünler</a>
+        <a href="{{ url_for('stock') }}" class="nav-link {% if active_page == 'stock' %}active{% endif %}"><span>▣</span> Stok Durumu</a>
+        <a href="{{ url_for('transactions') }}" class="nav-link {% if active_page == 'transactions' %}active{% endif %}"><span>↔</span> Stok Hareketleri</a>
+        <a href="{{ url_for('operations') }}" class="nav-link {% if active_page == 'operations' %}active{% endif %}"><span>＋</span> Stok Giriş / Çıkış</a>
+        <a href="{{ url_for('transfer') }}" class="nav-link {% if active_page == 'transfer' %}active{% endif %}"><span>⇄</span> Depo Transferi</a>
+        {% if role == 'MANAGER' %}
+        <a href="{{ url_for('counts') }}" class="nav-link {% if active_page == 'counts' %}active{% endif %}"><span>✓</span> Stok Sayımı</a>
+        {% endif %}
+        <a href="{{ url_for('locations') }}" class="nav-link {% if active_page == 'locations' %}active{% endif %}"><span>⌂</span> Depo / Raflar</a>
+        {% if role == 'MANAGER' %}
+        <div class="nav-section-title">YÖNETİM</div>
+        <a href="{{ url_for('users') }}" class="nav-link {% if active_page == 'users' %}active{% endif %}"><span>♙</span> Kullanıcı Yönetimi</a>
+        <a href="{{ url_for('reports') }}" class="nav-link {% if active_page == 'reports' %}active{% endif %}"><span>▥</span> Raporlar</a>
+        {% endif %}
+    </nav>
+    <div class="sidebar-bottom">
+        <form method="POST" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="nav-link logout-link"><span>↪</span> Oturumu Kapat</button>
+        </form>
+    </div>
+</aside>
