@@ -31,6 +31,7 @@
             <h2>Yeni Sayım Kaydı</h2>
 
             <form method="POST" action="{{ url_for('counts') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="product_id">Ürün</label>
                     <select id="product_id" name="product_id" required>
@@ -142,6 +143,7 @@
 
                             <form method="POST"
                                   action="{{ url_for('approve_count', count_id=item.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn btn-primary">
                                     Sayımı Onayla
                                 </button>
@@ -149,6 +151,7 @@
 
                             <form method="POST"
                                   action="{{ url_for('reject_count', count_id=item.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn btn-secondary">
                                     Sayımı Reddet
                                 </button>
