@@ -154,3 +154,15 @@ The `/health` endpoint checks database connectivity. A successful response is:
 - Course: CENG 409 – System Analysis and Design
 - Project: Mobile Warehouse and Inventory Tracking System
 - Repository: [ExEHT/mobile-warehouse-system](https://github.com/ExEHT/mobile-warehouse-system)
+
+## Advanced warehouse controls
+
+The Gelişmiş Depo İşlemleri page adds optional extensions:
+- Unique product barcodes and camera scanning through the browser BarcodeDetector API, with manual code entry as a fallback.
+- Batch/lot stock with expiry dates. Expired batches cannot be received or issued; valid stock is issued FEFO (earliest expiry first).
+- Product-specific alternative units (for example, 1 CASE = 12 PCS). Quantities are converted to the product base unit before stock changes.
+- Warehouse-scoped staff assignments enforced in server-side POST operations.
+- Transfer dispatch and destination receipt confirmation. Destination stock increases only after authorized receipt.
+- Static PWA asset caching and IndexedDB offline drafts. A local draft is not a stock movement; the user must reconnect and submit it for server-side validation.
+
+Run scripts/migrate.py after the base schema for local deployments. Render runs the additive migration at startup.
