@@ -57,6 +57,7 @@
 {% for b in batches %}<tr><td>{{ b.product_code }} — {{ b.product_name }}</td><td>{{ b.batch_code }}</td><td>{{ b.location_code }}</td><td>{{ b.expiry_date or 'Belirtilmemiş' }}</td><td>{{ b.quantity }}</td><td>{% if b.expiry_state == 'EXPIRED' %}<span class="badge badge-danger">Süresi geçmiş</span>{% elif b.expiry_state == 'SOON' %}<span class="badge badge-warning">30 gün içinde</span>{% else %}Normal{% endif %}</td></tr>{% else %}<tr><td colspan="6">Parti kaydı bulunmuyor.</td></tr>{% endfor %}
 </tbody></table></div>
 <form method="POST" action="{{ url_for('issue_batch') }}" data-offline-draft="true" style="margin-top:18px">
+<input type="hidden" name="request_key" value="{{ request_key }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <h3>Parti Bazlı Çıkış (FEFO)</h3>
 <div class="form-group"><label>Ürün</label><select name="product_id" required><option value="">Ürün seçin</option>{% for p in products %}<option value="{{ p.product_id }}">{{ p.product_code }} — {{ p.product_name }}</option>{% endfor %}</select></div>
