@@ -86,3 +86,7 @@ def test_post_with_invalid_csrf_token_is_rejected(client):
         session["_csrf_token"] = "expected-token"
     response = client.post("/logout", data={"csrf_token": "wrong-token"})
     assert response.status_code == 400
+
+def test_logout_rejects_get_requests(client):
+    response = client.get("/logout")
+    assert response.status_code == 405
