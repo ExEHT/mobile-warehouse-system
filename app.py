@@ -83,17 +83,17 @@ def positive_number(value, allow_zero=False):
 
 
 def get_products(cur):
-    cur.execute("""
+    result = cur.execute("""
         SELECT product_id AS id, product_code AS code, product_name AS name,
                unit, description
         FROM products WHERE is_active = TRUE
         ORDER BY product_name
     """)
-    return cur.fetchall()
+    return result.fetchall()
 
 
 def get_locations(cur):
-    cur.execute("""
+    result = cur.execute("""
         SELECT l.location_id AS id, l.location_code AS code,
                COALESCE(l.description, l.location_code) AS name,
                w.warehouse_name
@@ -102,7 +102,7 @@ def get_locations(cur):
         WHERE l.is_active = TRUE AND w.is_active = TRUE
         ORDER BY w.warehouse_name, l.location_code
     """)
-    return cur.fetchall()
+    return result.fetchall()
 
 
 def render_error(code, title, message):
