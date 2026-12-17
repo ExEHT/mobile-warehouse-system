@@ -16,6 +16,11 @@
 <div><h1>Gelişmiş Depo İşlemleri</h1><p>Parti/son kullanma tarihi, barkod, birim dönüşümü ve teslim kontrollü transfer.</p></div>
 <div class="user-info"><strong>{{ name }}</strong><small>{{ 'Depo Yöneticisi' if role == 'MANAGER' else 'Depo Personeli' }}</small></div>
 </header>
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for category, message in messages %}
+<div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+{% endfor %}
+{% endwith %}
 
 <section class="card">
 <h2>Barkod / QR ile Ürün Bul</h2>
