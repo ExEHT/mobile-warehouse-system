@@ -9,7 +9,7 @@
 
 # 3.1. İş Akış Diyagramı (Workflow Diagram)
 
-Bu diyagram, kullanıcıların sisteme girişinden stok işleminin tamamlanmasına kadar olan temel süreci göstermektedir.
+Bu diyagram, kullanıcıların sisteme girişinden stok işleminin tamamlanmasına kadar olan temel süreci göstermektedir. Depo personeli ve yönetici sayım kaydı oluşturabilir; bekleyen sayımın onay veya reddi yalnızca yönetici tarafından yapılır.
 
 ```mermaid
 flowchart TD
@@ -28,7 +28,7 @@ flowchart TD
     J -- Stok Çıkışı --> L[Miktar ve kaynak konum gir]
     J -- Transfer --> M[Kaynak ve hedef konum seç]
     J -- Stok Sorgulama --> N[Mevcut stok bilgilerini göster]
-    J -- Sayım --> O[Yönetici sayım işlemi]
+    J -- Sayım --> O[Sayım kaydı oluştur]
     K --> P[Verileri doğrula]
     L --> P
     M --> P
@@ -171,7 +171,8 @@ flowchart TB
     P3 <-->|Stok bilgileri| D4
     P3 -->|Hareket kayıtları| D5
 
-    MANAGER -->|Sayım ve düzeltme talebi| P4
+    STAFF -->|Sayım kaydı oluşturma| P4
+MANAGER -->|Sayım onayı, reddi ve düzeltme| P4
     P4 <-->|Sayım bilgileri| D6
     P4 <-->|Stok bilgileri| D4
     P4 -->|Düzeltme hareketleri| D5
