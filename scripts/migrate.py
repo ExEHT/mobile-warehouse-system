@@ -50,15 +50,6 @@ STATEMENTS = [
       WHERE quantity > 0
     """,
     """
-    CREATE TABLE IF NOT EXISTS transfer_batch_allocations (
-      allocation_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-      transfer_id BIGINT NOT NULL REFERENCES transfer_requests(transfer_id) ON DELETE CASCADE,
-      batch_code VARCHAR(100) NOT NULL,
-      expiry_date DATE,
-      quantity NUMERIC(12,2) NOT NULL CHECK(quantity > 0)
-    )
-    """,
-    """
     CREATE TABLE IF NOT EXISTS product_unit_conversions (
       conversion_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
       product_id BIGINT NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
@@ -99,6 +90,15 @@ STATEMENTS = [
       ON transfer_requests(status, created_at DESC)
     """,
     """
+    CREATE TABLE IF NOT EXISTS transfer_batch_allocations (
+      allocation_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      transfer_id BIGINT NOT NULL REFERENCES transfer_requests(transfer_id) ON DELETE CASCADE,
+      batch_code VARCHAR(100) NOT NULL,
+      expiry_date DATE,
+      quantity NUMERIC(12,2) NOT NULL CHECK(quantity > 0)
+    )
+    """,
+    """
     INSERT INTO locations (warehouse_id, location_code, description)
     SELECT warehouse_id, 'KARANTINA', 'Hasarlı ürünler için karantina alanı'
     FROM warehouses WHERE is_active = TRUE
@@ -125,5 +125,19 @@ with psycopg.connect(database_url) as conn:
     """)
     for statement in STATEMENTS:
         conn.execute(statement)
+    conn.execute("""
+        INSERT INTO user_warehouses(user_id,warehouse_id)
+        SELECT u.user_id,w.warehouse_id FROM users u CROSS JOIN warehouses w
+        WHERE u.role='STAFF' AND u.is_active=TRUE AND w.is_active=TRUE
+        ON CONFLICT DO NOTHING
+    """)
+    conn.execute("""
+        INSERT INTO product_batches(product_id,location_id,batch_code,expiry_date,quantity)
+        SELECT product_id,location_id,
+               'LEGACY-' || product_id::text || '-' || location_id::text,
+               NULL,quantity
+        FROM stock WHERE quantity>0
+        ON CONFLICT(product_id,location_id,batch_code) DO NOTHING
+    """)
 
 print("Database migrations completed.")
