@@ -135,6 +135,7 @@
                                 <th>Depo Adı</th>
                                 <th>Adres</th>
                                 <th>Durum</th>
+                                {% if role == 'MANAGER' %}<th>Yönetim</th>{% endif %}
                             </tr>
                         </thead>
                         <tbody>
@@ -150,6 +151,16 @@
                                             Pasif
                                         {% endif %}
                                     </td>
+                                    {% if role == 'MANAGER' %}
+                                    <td>
+                                        <form method="POST" action="{{ url_for('locations') }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="action" value="toggle_warehouse">
+                                            <input type="hidden" name="warehouse_id" value="{{ warehouse.id }}">
+                                            <button class="btn btn-primary" type="submit">{{ 'Pasife Al' if warehouse.is_active else 'Etkinleştir' }}</button>
+                                        </form>
+                                    </td>
+                                    {% endif %}
                                 </tr>
                             {% endfor %}
                         </tbody>
@@ -172,6 +183,7 @@
                                 <th>Konum Kodu</th>
                                 <th>Konum Adı</th>
                                 <th>Durum</th>
+                                {% if role == 'MANAGER' %}<th>Yönetim</th>{% endif %}
                             </tr>
                         </thead>
                         <tbody>
@@ -187,6 +199,16 @@
                                             Pasif
                                         {% endif %}
                                     </td>
+                                    {% if role == 'MANAGER' %}
+                                    <td>
+                                        <form method="POST" action="{{ url_for('locations') }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="action" value="toggle_location">
+                                            <input type="hidden" name="location_id" value="{{ location.id }}">
+                                            <button class="btn btn-primary" type="submit">{{ 'Pasife Al' if location.is_active else 'Etkinleştir' }}</button>
+                                        </form>
+                                    </td>
+                                    {% endif %}
                                 </tr>
                             {% endfor %}
                         </tbody>
