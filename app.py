@@ -278,7 +278,7 @@ def products():
                     """, (code, name, unit, description, barcode))
                 flash("Ürün başarıyla eklendi.", "success")
             except psycopg.errors.UniqueViolation:
-                flash("Bu ürün kodu zaten kullanılıyor.", "error")
+                flash("Ürün kodu veya barkod başka bir üründe kullanılıyor.", "error")
             except Exception:
                 app.logger.exception("Product creation failed")
                 flash("Ürün kaydedilemedi.", "error")
