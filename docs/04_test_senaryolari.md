@@ -67,3 +67,6 @@ Test kodunda 15 birim testi ve 14 PostgreSQL entegrasyon testi bulunmaktadır. �
 | TS-37 | Hata | Birden fazla lot, biri tarihi geçmiş | FEFO çıkış yap | Süresi geçmiş lot kullanılmaz | PostgreSQL entegrasyon testi |
 
 Kamera, IndexedDB ve fiziksel ağ kesintisi davranışları gerçek mobil tarayıcıda ayrıca doğrulanmalıdır; kaynak kodu testi bu manuel kontrolün yerine geçmez.
+
+
+**Otomatik test özeti:** 17 birim testi + 19 PostgreSQL entegrasyon testi = 36 otomatik test. CI iş akışı temiz şemayı kurup migration betiğini de çalıştırır. Kamera taraması ve fiziksel çevrimdışı/çevrimiçi tarayıcı davranışı ayrıca gerçek cihazda doğrulanmalıdır.
