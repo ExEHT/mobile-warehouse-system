@@ -50,3 +50,20 @@ Bu belge normal akışları, alternatif akışları ve hata durumlarını tanım
 ## Kanıt ve sonuç notu
 
 Test kodunda 15 birim testi ve 14 PostgreSQL entegrasyon testi bulunmaktadır. Önceki CI çalıştırmaları başarılıdır. Son eklenen idempotency, karantina, kritik seviye, personel geçmişi, pasife alma, bildirim, zorunlu açıklama ve aktif hedef konum testleri GitHub Actions üzerinde doğrulanacaktır. Fiziksel ağ kesintisi tarayıcıda ayrıca denenmelidir. GitHub Actions otomatik testleri, ilgili commit'lerin CI sonuçlarında görülebilir. Canlı demo kontrollerinde yönetici girişi, stok girişi/çıkışı, transfer, sayım kaydı ve hareket geçmişi ekranları kullanıcı tarafından kontrol edilmiştir. Her senaryo için yeni canlı test yapılmadıysa sonuç "başarılı" olarak işaretlenmemelidir.
+
+## Ek test senaryoları – opsiyonel depo özellikleri
+
+| ID | Tür | Ön koşul | İşlem | Beklenen sonuç | Doğrulama |
+|---|---|---|---|---|---|
+| TS-28 | Hata | Ürün/konum seçili | Geçmiş son kullanma tarihli lot girişi | Parti reddedilir, stok değişmez | PostgreSQL entegrasyon testi |
+| TS-29 | Normal | Ürün/konum seçili | Geçerli lot ve miktar girişi | Parti kodu, tarih ve miktar kaydedilir | PostgreSQL entegrasyon testi |
+| TS-30 | Normal | CASE=12 PCS dönüşümü tanımlı | 2 CASE stok girişi | Temel stok 24 PCS artar | PostgreSQL entegrasyon testi |
+| TS-31 | Yetkilendirme | STAFF yalnızca bir depoya atanmış | Atanmamış depoda işlem dene | Sunucu isteği reddeder, stok değişmez | PostgreSQL entegrasyon testi |
+| TS-32 | Normal | Barkod ürüne atanmış | Barkodla ürün ara | Doğru ürün döner | PostgreSQL entegrasyon testi |
+| TS-33 | Normal | Transfer IN_TRANSIT | Hedef depo teslim alır | Hedef stok artar, transfer RECEIVED olur | PostgreSQL entegrasyon testi |
+| TS-34 | Alternatif | Kamera destekli HTTPS tarayıcı | Barkod/QR okut | Ürün kodu aranır; destek yoksa manuel giriş kullanılır | Gerçek mobil tarayıcı testi |
+| TS-35 | Alternatif | Form açık, internet kesik | Stok formunu gönder | Taslak cihazda saklanır; stok değişmez | Tarayıcı IndexedDB testi |
+| TS-36 | Normal | İnternet yeniden sağlandı | Kullanıcı bekleyen taslağı gönderir | Sunucu güncel stok ve yetkiyi doğrular | Canlı tarayıcı testi |
+| TS-37 | Hata | Birden fazla lot, biri tarihi geçmiş | FEFO çıkış yap | Süresi geçmiş lot kullanılmaz | PostgreSQL entegrasyon testi |
+
+Kamera, IndexedDB ve fiziksel ağ kesintisi davranışları gerçek mobil tarayıcıda ayrıca doğrulanmalıdır; kaynak kodu testi bu manuel kontrolün yerine geçmez.
