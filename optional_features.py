@@ -61,8 +61,14 @@ def advanced_features():
             JOIN products p ON p.product_id=b.product_id
             JOIN locations l ON l.location_id=b.location_id
             WHERE b.quantity > 0
+              AND (%s::bigint IS NULL OR EXISTS (
+                SELECT 1 FROM user_warehouses uw
+                JOIN locations ul ON ul.warehouse_id=uw.warehouse_id
+                WHERE uw.user_id=%s AND ul.location_id=b.location_id
+              ))
             ORDER BY b.expiry_date NULLS LAST, b.batch_code
-        """).fetchall()
+        """, (None if session.get("role") == "MANAGER" else session.get("user_id"),
+              None if session.get("role") == "MANAGER" else session.get("user_id"))).fetchall()
         conversions = conn.execute("""
             SELECT c.conversion_id, p.product_name, p.unit AS base_unit,
                    c.unit_code, c.factor_to_base
@@ -94,8 +100,14 @@ def advanced_features():
             JOIN warehouses dw ON dw.warehouse_id=dl.warehouse_id
             JOIN users u ON u.user_id=tr.requested_by
             WHERE tr.status='IN_TRANSIT'
+              AND (%s::bigint IS NULL OR EXISTS (
+                SELECT 1 FROM user_warehouses uw
+                JOIN locations ul ON ul.warehouse_id=uw.warehouse_id
+                WHERE uw.user_id=%s AND ul.location_id=tr.destination_location_id
+              ))
             ORDER BY tr.created_at
-        """).fetchall()
+        """, (None if session.get("role") == "MANAGER" else session.get("user_id"),
+              None if session.get("role") == "MANAGER" else session.get("user_id"))).fetchall()
         products = conn.execute("""
             SELECT product_id, product_code, product_name, unit
             FROM products WHERE is_active=TRUE ORDER BY product_name
@@ -104,8 +116,13 @@ def advanced_features():
             SELECT l.location_id, l.location_code, w.warehouse_name
             FROM locations l JOIN warehouses w ON w.warehouse_id=l.warehouse_id
             WHERE l.is_active=TRUE AND w.is_active=TRUE
+              AND (%s::bigint IS NULL OR EXISTS (
+                SELECT 1 FROM user_warehouses uw
+                WHERE uw.user_id=%s AND uw.warehouse_id=w.warehouse_id
+              ))
             ORDER BY w.warehouse_name,l.location_code
-        """).fetchall()
+        """, (None if session.get("role") == "MANAGER" else session.get("user_id"),
+              None if session.get("role") == "MANAGER" else session.get("user_id"))).fetchall()
     return render_template(
         "advanced.html", batches=batches, conversions=conversions,
         users=users, warehouses=warehouses, assignments=assignments,
