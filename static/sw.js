@@ -3,7 +3,8 @@ const SHELL = [
   "/static/css/style.css",
   "/static/js/app.js",
   "/static/js/advanced.js",
-  "/static/manifest.webmanifest"
+  "/static/manifest.webmanifest",
+  "/static/icon.svg"
 ];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)));
