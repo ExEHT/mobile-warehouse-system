@@ -10,6 +10,10 @@ A responsive warehouse and inventory tracking web application developed for the 
 - Stock entry and exit with quantity validation
 - Transfers between warehouse locations
 - Current stock and transaction history
+- Manager-configurable critical stock thresholds by location
+- Quarantine intake for damaged goods
+- Duplicate-request protection for stock operations, transfers and counts
+- Staff see only their own transaction history
 - Critical stock monitoring by location
 - Physical stock counts with manager approval
 - CSRF protection for POST forms\n- Network interruption warning and blocked form submissions while the browser is offline
@@ -120,7 +124,13 @@ See [the Turkish deployment guide](docs/06_canli_yayin_rehberi.md) for the compl
 
 Free hosting has limitations: the Render service sleeps after inactivity and Neon free resources have quotas. This configuration is intended for a course demonstration, not a production-critical warehouse.
 
-## Network connectivity\n\nThe application requires an internet connection to communicate with the hosted Flask server and PostgreSQL database. It does not provide offline stock operations or an offline sync queue. The interface detects browser offline/online events, blocks form submissions when the browser reports offline, and asks users to verify the transaction history after reconnection instead of automatically resending an uncertain operation.\n\n## Health check
+## Network connectivity\n\nThe application requires an internet connection to communicate with the hosted Flask server and PostgreSQL database. It does not provide offline stock operations or an offline sync queue. The interface detects browser offline/online events, blocks form submissions when the browser reports offline, and asks users to verify the transaction history after reconnection instead of automatically resending an uncertain operation.\n\n## Reliability and warehouse controls
+
+Stock entry, exit, transfer and count submissions use unique request keys. Repeated submissions with the same key cannot apply the stock change or create a second count twice. Managers can update critical stock thresholds per product/location. Damaged goods can be received only into a location whose code or description is marked `KARANTINA`; a damage note is required. Staff transaction history is restricted to the signed-in staff member, while managers can inspect all movements. Quantity inputs support decimal values up to two decimal places.
+
+The Render start command applies the additive migration for existing databases before starting Gunicorn. For local deployments, run `python scripts/migrate.py` after setting `DATABASE_URL` and before starting the application.
+
+## Health check
 
 The `/health` endpoint checks database connectivity. A successful response is:
 
