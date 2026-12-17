@@ -31,6 +31,7 @@
             <h2>Yeni Stok İşlemi</h2>
 
             <form method="POST" action="{{ url_for('operations') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="transaction_type">İşlem Türü</label>
                     <select id="transaction_type" name="transaction_type" required>
