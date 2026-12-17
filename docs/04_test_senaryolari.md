@@ -20,17 +20,28 @@ Bu belge normal akışları, alternatif akışları ve hata durumlarını tanım
 | TS-11 | Yetkilendirme | STAFF oturumu açık | Yöneticiye özel kullanıcı/rapor/sayım onay işlemini aç | Erişim engellenir | Rol kontrolü |
 | TS-12 | Güvenlik | Oturum açık | CSRF token olmadan POST isteği gönder | İstek 400 ile reddedilir | Otomatik birim testi |
 | TS-13 | Hata | Zorunlu alanlı işlem formu açık | Zorunlu alanı boş bırak | İşlem yapılmaz, kullanıcı bilgilendirilir | Form doğrulaması |
-| TS-14 | Normal | Birden fazla hareket yapılmış | Stok hareketleri sayfasını aç | Hareket türü, kaynak/hedef, miktar, kullanıcı ve tarih görüntülenir | Canlı demo |\n| TS-15 | Yetkilendirme | STAFF oturumu açık | Ürün veya depo/raf oluşturmayı dene | İstek 403 ile reddedilir, kayıt oluşturulmaz | PostgreSQL entegrasyon testi |\n| TS-16 | Güvenlik | Oturum kapatma bağlantısı | GET yöntemiyle `/logout` isteği gönder | İstek 405 ile reddedilir; oturum GET ile kapatılamaz | Otomatik birim testi |\n| TS-17 | Bağlantı hatası | Kullanıcı oturum açmış, uygulama ekranı açık | İnternet bağlantısını kes ve POST formunu göndermeyi dene; ardından bağlantıyı geri getir | Uyarı görünür, form gönderimi engellenir; bağlantı gelince otomatik tekrar yapılmaz ve son işlemin hareket geçmişinden kontrol edilmesi istenir | JavaScript birim kontrolü + canlı tarayıcı testi gerekli |
+| TS-14 | Normal | Birden fazla hareket yapılmış | Stok hareketleri sayfasını aç | Hareket türü, kaynak/hedef, miktar, kullanıcı ve tarih görüntülenir | Canlı demo |
+| TS-15 | Yetkilendirme | STAFF oturumu açık | Ürün veya depo/raf oluşturmayı dene | İstek 403 ile reddedilir, kayıt oluşturulmaz | PostgreSQL entegrasyon testi |
+| TS-16 | Güvenlik | Oturum kapatma bağlantısı | GET yöntemiyle `/logout` isteği gönder | İstek 405 ile reddedilir; oturum GET ile kapatılamaz | Otomatik birim testi |
+| TS-17 | Bağlantı hatası | Kullanıcı oturum açmış, uygulama ekranı açık | İnternet bağlantısını kes ve POST formunu göndermeyi dene; ardından bağlantıyı geri getir | Uyarı görünür, form gönderimi engellenir; bağlantı gelince otomatik tekrar yapılmaz ve son işlemin hareket geçmişinden kontrol edilmesi istenir | JavaScript kontrolü + canlı tarayıcı testi gerekli |
+| TS-18 | Yinelenen istek | Stok giriş formu gönderilmiş | Aynı request_key ile aynı POST isteğini yeniden gönder | Stok yalnızca bir kez artar, ikinci istek yinelenen olarak reddedilir | PostgreSQL entegrasyon testi |
+| TS-19 | Yinelenen sayım | Sayım formu gönderilmiş | Aynı request_key ile aynı sayım isteğini tekrar gönder | Yalnızca bir sayım kaydı oluşur | PostgreSQL entegrasyon testi |
+| TS-20 | Hasarlı ürün | KARANTINA konumu mevcut | Hasarlı ürün girişi yap ve açıklama ekle | Miktar karantina konumuna eklenir; açıklama işlem geçmişine kaydedilir | PostgreSQL entegrasyon testi |
+| TS-21 | Yetki | Yönetici oturumu açık | Bir konumdaki kritik stok seviyesini değiştir | Yeni eşik kaydedilir ve stok görünümünde kullanılır | PostgreSQL entegrasyon testi |
+| TS-22 | Yetki | STAFF oturumu açık | Stok hareketleri sayfasını aç | Yalnızca kendi hareketleri görüntülenir | PostgreSQL entegrasyon testi |
 
 ## Otomatik test kapsamı
 
 - Sayısal miktar doğrulama: pozitif, sıfır, negatif ve sayısal olmayan değerler.
 - Oturum gerektiren sayfalara anonim erişimin giriş ekranına yönlendirilmesi.
 - Oturum kapatma ve CSRF koruması.
-- CSRF token olmadan veya geçersiz token ile POST isteğinin reddedilmesi.\n- GET ile oturum kapatmanın reddedilmesi (405).\n- STAFF rolünün yönetici sayfalarına, sayım onayına, ürün ve depo/raf oluşturmaya erişememesi (403 veya yönetici sayfasına yönlendirme).
+- CSRF token olmadan veya geçersiz token ile POST isteğinin reddedilmesi.
+- GET ile oturum kapatmanın reddedilmesi (405).
+- STAFF rolünün yönetici sayfalarına, sayım onayına, ürün ve depo/raf oluşturmaya erişememesi (403 veya yönetici sayfasına yönlendirme).
 - PostgreSQL üzerinde stok girişi, çıkışı, yetersiz stok kontrolü, transfer ve yönetici sayım onayı.
-- Transfer, sayım, operasyon, depo/raf ve rapor sayfalarının oturum bilgileriyle hatasız render edilmesi.\n- Tarayıcı çevrim dışı/çevrim içi olaylarının algılanması, çevrim dışıyken POST gönderiminin engellenmesi ve otomatik tekrar gönderim yapılmaması.
+- Transfer, sayım, operasyon, depo/raf ve rapor sayfalarının oturum bilgileriyle hatasız render edilmesi.
+- Tarayıcı çevrim dışı/çevrim içi olaylarının algılanması, çevrim dışıyken POST gönderiminin engellenmesi ve otomatik tekrar gönderim yapılmaması.
 
 ## Kanıt ve sonuç notu
 
-Test kodunda 15 birim testi ve 4 PostgreSQL entegrasyon testi bulunmaktadır. Son rol yetkisi testlerini içeren GitHub Actions çalıştırması (#51) hem birim hem entegrasyon işlerinde başarılı tamamlanmıştır. Çevrim dışı uyarı kodu için yeni otomatik kontrol eklenmiştir; tarayıcıda fiziksel ağ kesintisi testi ayrıca yapılmalıdır. GitHub Actions otomatik testleri, ilgili commit'lerin CI sonuçlarında görülebilir. Canlı demo kontrollerinde yönetici girişi, stok girişi/çıkışı, transfer, sayım kaydı ve hareket geçmişi ekranları kullanıcı tarafından kontrol edilmiştir. Her senaryo için yeni canlı test yapılmadıysa sonuç "başarılı" olarak işaretlenmemelidir.
+Test kodunda 15 birim testi ve 8 PostgreSQL entegrasyon testi bulunmaktadır. Önceki CI çalıştırmaları başarılıdır. Son eklenen idempotency, karantina, kritik seviye ve personel geçmişi testleri yeni GitHub Actions çalıştırmasında doğrulanacaktır. Fiziksel ağ kesintisi tarayıcıda ayrıca denenmelidir. GitHub Actions otomatik testleri, ilgili commit'lerin CI sonuçlarında görülebilir. Canlı demo kontrollerinde yönetici girişi, stok girişi/çıkışı, transfer, sayım kaydı ve hareket geçmişi ekranları kullanıcı tarafından kontrol edilmiştir. Her senaryo için yeni canlı test yapılmadıysa sonuç "başarılı" olarak işaretlenmemelidir.
