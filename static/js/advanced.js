@@ -9,10 +9,11 @@ function setupBarcodeScanner() {
     const input = document.getElementById("barcode-value");
     const result = document.getElementById("barcode-result");
     const video = document.getElementById("barcode-video");
+    const reader = document.getElementById("barcode-reader");
     const start = document.getElementById("barcode-start");
     const stop = document.getElementById("barcode-stop");
     const lookup = document.getElementById("barcode-lookup");
-    if (!input || !result || !video || !start || !stop || !lookup) return;
+    if (!input || !result || !video || !reader || !start || !stop || !lookup) return;
     let stream = null, detector = null, scanner = null, active = false;
     const findProduct = async () => {
         const code = input.value.trim();
@@ -30,7 +31,7 @@ function setupBarcodeScanner() {
         active = false;
         if (scanner) { try { if (scanner.isScanning) await scanner.stop(); scanner.clear(); } catch (_) {} scanner = null; }
         if (stream) stream.getTracks().forEach(track => track.stop());
-        stream = null; video.srcObject = null; video.hidden = true; start.disabled = false; stop.disabled = true;
+        stream = null; video.srcObject = null; video.hidden = true; reader.hidden = true; start.disabled = false; stop.disabled = true;
     });
     start.addEventListener("click", async () => {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { result.textContent = "Bu tarayıcı kamera erişimini desteklemiyor. Ürün kodunu elle girebilirsiniz."; return; }
@@ -48,7 +49,7 @@ function setupBarcodeScanner() {
                 requestAnimationFrame(scan); return;
             }
             if (!window.Html5Qrcode) throw new Error("Barkod okuyucu yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
-            video.hidden = false; scanner = new Html5Qrcode("barcode-video");
+            reader.hidden = false; scanner = new Html5Qrcode("barcode-reader");
             await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 180 } }, async decoded => {
                 input.value = decoded; result.textContent = `Okunan kod: ${decoded}`; await stop.click(); await findProduct();
             }, () => {});
@@ -56,7 +57,7 @@ function setupBarcodeScanner() {
         } catch (error) {
             if (stream) stream.getTracks().forEach(track => track.stop()); stream = null;
             if (scanner) { try { if (scanner.isScanning) await scanner.stop(); scanner.clear(); } catch (_) {} scanner = null; }
-            video.hidden = true; start.disabled = false; stop.disabled = true;
+            video.hidden = true; reader.hidden = true; start.disabled = false; stop.disabled = true;
             result.textContent = error.name === "NotAllowedError" ? "Kamera izni reddedildi. Tarayıcı ayarlarından bu site için kameraya izin verin." : error.name === "NotFoundError" ? "Cihazda kullanılabilir kamera bulunamadı." : (error.message || "Kamera açılamadı. Kamera iznini kontrol edin.");
         }
     });
