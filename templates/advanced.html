@@ -97,7 +97,7 @@
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="request_key" value="{{ request_key }}">
 <div class="form-group"><label>Ürün</label><select name="product_id" required>{% for p in products %}<option value="{{ p.product_id }}">{{ p.product_code }} — {{ p.product_name }}</option>{% endfor %}</select></div>
 <div class="form-group"><label>Kaynak</label><select name="source_location_id" required>{% for l in locations %}<option value="{{ l.location_id }}">{{ l.warehouse_name }} — {{ l.location_code }}</option>{% endfor %}</select></div>
-<div class="form-group"><label>Hedef</label><select name="destination_location_id" required>{% for l in locations %}<option value="{{ l.location_id }}">{{ l.warehouse_name }} — {{ l.location_code }}</option>{% endfor %}</select></div>
+<div class="form-group"><label>Hedef</label><select name="destination_location_id" required>{% for l in all_locations %}<option value="{{ l.location_id }}">{{ l.warehouse_name }} — {{ l.location_code }}</option>{% endfor %}</select></div>
 <div class="form-group"><label>Miktar</label><input type="number" name="quantity" min="0.01" step="0.01" required></div>
 <div class="form-group"><label>Açıklama</label><textarea name="notes" rows="2"></textarea></div>
 <button class="btn btn-primary" type="submit">Transferi Yola Çıkar</button>
