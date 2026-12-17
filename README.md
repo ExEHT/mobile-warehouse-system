@@ -11,10 +11,12 @@ A responsive warehouse and inventory tracking web application developed for the 
 - Transfers between warehouse locations
 - Current stock and transaction history
 - Manager-configurable critical stock thresholds by location
+- Manager-controlled activation/deactivation of products, warehouses and locations (records with positive stock cannot be deactivated)
 - Quarantine intake for damaged goods
 - Duplicate-request protection for stock operations, transfers and counts
 - Staff see only their own transaction history
 - Critical stock monitoring by location
+- Persistent critical-stock notifications on the manager dashboard
 - Physical stock counts with manager approval
 - CSRF protection for POST forms\n- Network interruption warning and blocked form submissions while the browser is offline
 - PostgreSQL persistence
