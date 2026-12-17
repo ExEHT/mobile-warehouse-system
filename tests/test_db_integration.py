@@ -533,3 +533,16 @@ def test_fefo_issue_uses_earliest_valid_expiry_and_skips_expired(db_client):
     assert lots["SOON"] == Decimal("0.00")
     assert lots["LATER"] == Decimal("4.00")
     assert total == Decimal("6.00")
+
+
+def test_offline_snapshot_contains_authorized_inventory_and_csrf(db_client):
+    client, product_id, locations = db_client
+    response = client.get("/api/offline-snapshot")
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["role"] == "MANAGER"
+    assert payload["csrf_token"]
+    assert any(row["product_id"] == product_id for row in payload["products"])
+    assert {row["location_id"] for row in payload["locations"]} >= set(locations)
+    assert payload["transfer_targets"]
+    assert isinstance(payload["stock"][0]["quantity"], str)
