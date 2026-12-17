@@ -405,3 +405,88 @@ def test_transfer_rejects_inactive_destination(db_client):
     assert response.status_code == 302
     assert get_quantities(product_id, locations)[source] == Decimal("10.00")
     assert destination not in get_quantities(product_id, locations)
+
+
+def test_batch_receipt_rejects_expired_lot_and_tracks_valid_lot(db_client):
+    client, product_id, locations = db_client
+    from datetime import date, timedelta
+
+    expired_key = str(uuid.uuid4())
+    post_data(client, "/advanced/batches/receive",
+              product_id=str(product_id), location_id=str(locations[0]),
+              batch_code="OLD-LOT", expiry_date=(date.today()-timedelta(days=1)).isoformat(),
+              quantity="2", request_key=expired_key)
+    with psycopg.connect(DATABASE_URL) as conn:
+        old_count = conn.execute(
+            "SELECT COUNT(*) FROM product_batches WHERE batch_code='OLD-LOT'"
+        ).fetchone()[0]
+    assert old_count == 0
+
+    valid_key = str(uuid.uuid4())
+    post_data(client, "/advanced/batches/receive",
+              product_id=str(product_id), location_id=str(locations[0]),
+              batch_code="FRESH-LOT", expiry_date=(date.today()+timedelta(days=90)).isoformat(),
+              quantity="2", request_key=valid_key)
+    with psycopg.connect(DATABASE_URL) as conn:
+        lot = conn.execute("""
+            SELECT quantity, expiry_date FROM product_batches
+            WHERE product_id=%s AND location_id=%s AND batch_code='FRESH-LOT'
+        """, (product_id, locations[0])).fetchone()
+    assert lot[0] == Decimal("2.00")
+    assert lot[1] == date.today()+timedelta(days=90)
+
+
+def test_unit_conversion_is_applied_to_stock_entry(db_client):
+    client, product_id, locations = db_client
+    post_data(client, "/advanced/conversions", product_id=str(product_id),
+              unit_code="CASE", factor_to_base="12")
+    post_data(client, "/operations", transaction_type="IN",
+              product_id=str(product_id), location_id=str(locations[0]),
+              quantity="2", unit_code="CASE", notes="Two cases")
+    assert get_quantities(product_id, locations)[locations[0]] == Decimal("34.00")
+
+
+def test_barcode_lookup_returns_assigned_product(db_client):
+    client, product_id, _locations = db_client
+    post_data(client, "/advanced/barcode", product_id=str(product_id), barcode="5901234123457")
+    response = client.get("/api/product-lookup?code=5901234123457")
+    assert response.status_code == 200
+    assert response.get_json()["product_id"] == product_id
+
+
+def test_staff_cannot_operate_in_unassigned_warehouse(db_client):
+    client, product_id, locations = db_client
+    with psycopg.connect(DATABASE_URL) as conn:
+        staff_id = conn.execute("""
+            INSERT INTO users(full_name,email,password_hash,role)
+            VALUES('Scoped Staff','scoped@test.local','not-used','STAFF')
+            RETURNING user_id
+        """).fetchone()[0]
+        warehouse_id = conn.execute("""
+            INSERT INTO warehouses(warehouse_code,warehouse_name)
+            VALUES('WH-02','Restricted Warehouse') RETURNING warehouse_id
+        """).fetchone()[0]
+        restricted_location = conn.execute("""
+            INSERT INTO locations(warehouse_id,location_code,description)
+            VALUES(%s,'R-01','Restricted') RETURNING location_id
+        """, (warehouse_id,)).fetchone()[0]
+        conn.execute("""
+            INSERT INTO user_warehouses(user_id,warehouse_id)
+            SELECT %s,warehouse_id FROM locations WHERE location_id=%s
+        """, (staff_id, locations[0]))
+    with client.session_transaction() as session:
+        session["user_id"] = staff_id
+        session["role"] = "STAFF"
+        session["full_name"] = "Scoped Staff"
+        session["user_name"] = "Scoped Staff"
+        session["user_role"] = "STAFF"
+    response = post_data(client, "/operations", transaction_type="IN",
+                         product_id=str(product_id), location_id=str(restricted_location),
+                         quantity="1", notes="Unauthorized warehouse")
+    assert response.status_code == 302
+    with psycopg.connect(DATABASE_URL) as conn:
+        count = conn.execute(
+            "SELECT COUNT(*) FROM stock WHERE product_id=%s AND location_id=%s",
+            (product_id, restricted_location),
+        ).fetchone()[0]
+    assert count == 0
