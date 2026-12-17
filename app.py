@@ -1,227 +1,98 @@
-
 import os
+import uuid
+from datetime import date
+from decimal import Decimal, InvalidOperation
 from functools import wraps
 
 import psycopg
 from psycopg.rows import dict_row
 from dotenv import load_dotenv
-from flask import (
-    Flask,
-    flash,
-    redirect,
-    render_template_string,
-    request,
-    session,
-    url_for,
-)
-from werkzeug.security import check_password_hash
+from flask import Flask, flash, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
 
 load_dotenv()
 
 app = Flask(__name__)
-
 app.config.update(
-    SECRET_KEY=os.getenv("SECRET_KEY", "development-only-change-me"),
+    SECRET_KEY=os.getenv("SECRET_KEY"),
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=os.getenv(
-        "SESSION_COOKIE_SECURE", "false"
-    ).lower() == "true",
+    SESSION_COOKIE_SECURE=os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true",
     PERMANENT_SESSION_LIFETIME=3600,
 )
-
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 
 def get_db_connection():
     if not DATABASE_URL:
         raise RuntimeError("DATABASE_URL is not configured.")
-
-    return psycopg.connect(
-        DATABASE_URL,
-        row_factory=dict_row,
-        connect_timeout=5,
-    )
+    return psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=8)
 
 
 def login_required(view):
     @wraps(view)
-    def wrapped_view(*args, **kwargs):
+    def wrapped(*args, **kwargs):
         if "user_id" not in session:
             return redirect(url_for("login"))
         return view(*args, **kwargs)
-
-    return wrapped_view
+    return wrapped
 
 
 def manager_required(view):
     @wraps(view)
     @login_required
-    def wrapped_view(*args, **kwargs):
+    def wrapped(*args, **kwargs):
         if session.get("role") != "MANAGER":
             flash("Bu işlem için yönetici yetkisi gereklidir.", "error")
             return redirect(url_for("dashboard"))
         return view(*args, **kwargs)
-
-    return wrapped_view
-
-
-LOGIN_HTML = """
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Depo Takip Sistemi | Giriş</title>
-<style>
-* { box-sizing: border-box; }
-body {
-    margin: 0; min-height: 100vh; display: grid;
-    place-items: center; padding: 20px;
-    font-family: Arial, sans-serif;
-    background: #eef2f7; color: #172033;
-}
-.card {
-    width: 100%; max-width: 410px; padding: 32px;
-    background: white; border-radius: 16px;
-    box-shadow: 0 10px 35px rgba(0,0,0,.08);
-}
-h1 { margin: 0 0 8px; font-size: 25px; }
-p { color: #64748b; line-height: 1.5; }
-label { display: block; margin: 18px 0 7px; font-weight: 600; }
-input {
-    width: 100%; padding: 13px; border: 1px solid #cbd5e1;
-    border-radius: 8px; font-size: 16px;
-}
-button {
-    width: 100%; margin-top: 22px; padding: 14px;
-    border: 0; border-radius: 8px; background: #1d4ed8;
-    color: white; font-size: 16px; font-weight: bold;
-    cursor: pointer;
-}
-button:hover { background: #1e40af; }
-.message {
-    padding: 11px; margin: 14px 0; border-radius: 8px;
-    background: #fee2e2; color: #991b1b;
-}
-</style>
-</head>
-<body>
-<main class="card">
-    <h1>Depo ve Stok Takip</h1>
-    <p>Devam etmek için kullanıcı bilgilerinizle giriş yapın.</p>
-
-    {% if error %}
-    <div class="message">{{ error }}</div>
-    {% endif %}
-
-    <form method="POST">
-        <label for="email">E-posta</label>
-        <input id="email" name="email" type="email"
-               autocomplete="username" required>
-
-        <label for="password">Parola</label>
-        <input id="password" name="password" type="password"
-               autocomplete="current-password" required>
-
-        <button type="submit">Giriş Yap</button>
-    </form>
-</main>
-</body>
-</html>
-"""
+    return wrapped
 
 
-DASHBOARD_HTML = """
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Depo Takip Sistemi | Panel</title>
-<style>
-* { box-sizing: border-box; }
-body {
-    margin: 0; font-family: Arial, sans-serif;
-    background: #f1f5f9; color: #172033;
-}
-header {
-    background: #172554; color: white; padding: 20px 5%;
-    display: flex; justify-content: space-between;
-    align-items: center; gap: 15px; flex-wrap: wrap;
-}
-header h1 { margin: 0; font-size: 21px; }
-header a { color: white; text-decoration: none; }
-main { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
-.welcome { margin-bottom: 24px; }
-.cards {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 18px;
-}
-.card {
-    background: white; border-radius: 12px; padding: 22px;
-    box-shadow: 0 4px 15px rgba(0,0,0,.05);
-}
-.card h3 { margin: 0 0 12px; color: #64748b; font-size: 15px; }
-.value { font-size: 30px; font-weight: bold; color: #1d4ed8; }
-.notice {
-    margin-top: 22px; padding: 16px; background: white;
-    border-radius: 10px; color: #475569;
-}
-.flash {
-    padding: 12px; margin-bottom: 15px;
-    background: #fee2e2; border-radius: 8px;
-}
-</style>
-</head>
-<body>
-<header>
-    <h1>Mobil Depo ve Stok Takip Sistemi</h1>
-    <a href="{{ url_for('logout') }}">Oturumu Kapat</a>
-</header>
-<main>
-    {% with messages = get_flashed_messages() %}
-      {% for message in messages %}
-        <div class="flash">{{ message }}</div>
-      {% endfor %}
-    {% endwith %}
+def positive_number(value, allow_zero=False):
+    try:
+        number = Decimal(value)
+    except (InvalidOperation, TypeError):
+        raise ValueError("Geçerli bir miktar girin.")
+    if not number.is_finite() or number < 0 or (not allow_zero and number <= 0):
+        raise ValueError("Miktar geçersiz.")
+    return number
 
-    <section class="welcome">
-        <h2>Hoş geldiniz, {{ name }}</h2>
-        <p>Rol: {{ role }}</p>
-    </section>
 
-    <section class="cards">
-        <div class="card">
-            <h3>Toplam Ürün</h3>
-            <div class="value">{{ product_count }}</div>
-        </div>
-        <div class="card">
-            <h3>Toplam Stok</h3>
-            <div class="value">{{ total_stock }}</div>
-        </div>
-        <div class="card">
-            <h3>Kritik Stok Kaydı</h3>
-            <div class="value">{{ critical_count }}</div>
-        </div>
-    </section>
+def get_products(cur):
+    cur.execute("""
+        SELECT product_id AS id, product_code AS code, product_name AS name,
+               unit, description
+        FROM products WHERE is_active = TRUE
+        ORDER BY product_name
+    """)
+    return cur.fetchall()
 
-    <section class="notice">
-        <strong>Hesap yetkisi:</strong> {{ role_label }}.
-        <p>Stok işlemleri ve yönetim modülleri sonraki geliştirme
-        aşamalarında bu panele eklenecektir.</p>
-    </section>
-</main>
-</body>
-</html>
-"""
+
+def get_locations(cur):
+    cur.execute("""
+        SELECT l.location_id AS id, l.location_code AS code,
+               COALESCE(l.description, l.location_code) AS name,
+               w.warehouse_name
+        FROM locations l
+        JOIN warehouses w ON w.warehouse_id = l.warehouse_id
+        WHERE l.is_active = TRUE AND w.is_active = TRUE
+        ORDER BY w.warehouse_name, l.location_code
+    """)
+    return cur.fetchall()
+
+
+def render_error(code, title, message):
+    return render_template(
+        "error.html", error_code=code, title=title, message=message
+    ), code
 
 
 @app.route("/health")
 def health():
     try:
-        with get_db_connection() as connection:
-            connection.execute("SELECT 1")
+        with get_db_connection() as conn:
+            conn.execute("SELECT 1")
         return {"status": "ok", "database": "connected"}, 200
     except Exception:
         app.logger.exception("Health check failed")
@@ -230,104 +101,572 @@ def health():
 
 @app.route("/")
 def index():
-    if "user_id" in session:
-        return redirect(url_for("dashboard"))
-    return redirect(url_for("login"))
+    return redirect(url_for("dashboard" if session.get("user_id") else "login"))
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    if "user_id" in session:
+    if session.get("user_id"):
         return redirect(url_for("dashboard"))
-
     error = None
-
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
+        try:
+            with get_db_connection() as conn:
+                user = conn.execute("""
+                    SELECT user_id, full_name, email, password_hash, role
+                    FROM users
+                    WHERE LOWER(email) = %s AND is_active = TRUE
+                """, (email,)).fetchone()
+            if user and check_password_hash(user["password_hash"], password):
+                session.clear()
+                session["user_id"] = user["user_id"]
+                session["full_name"] = user["full_name"]
+                session["user_name"] = user["full_name"]
+                session["role"] = user["role"]
+                session["user_role"] = user["role"]
+                session.permanent = True
+                return redirect(url_for("dashboard"))
+            error = "E-posta veya parola hatalı."
+        except Exception:
+            app.logger.exception("Login failed")
+            error = "Giriş işlemi şu anda tamamlanamıyor."
+    return render_template("login.html", error=error)
 
-        if not email or not password:
-            error = "E-posta ve parola zorunludur."
-        else:
-            try:
-                with get_db_connection() as connection:
-                    user = connection.execute(
-                        """
-                        SELECT user_id, full_name, email,
-                               password_hash, role
-                        FROM users
-                        WHERE LOWER(email) = %s
-                          AND is_active = TRUE
-                        """,
-                        (email,),
-                    ).fetchone()
 
-                if user and check_password_hash(
-                    user["password_hash"], password
-                ):
-                    session.clear()
-                    session["user_id"] = user["user_id"]
-                    session["full_name"] = user["full_name"]
-                    session["role"] = user["role"]
-                    session.permanent = True
-                    return redirect(url_for("dashboard"))
-
-                error = "E-posta veya parola hatalı."
-
-            except Exception:
-                app.logger.exception("Login failed")
-                error = "Sistem şu anda giriş işlemini tamamlayamıyor."
-
-    return render_template_string(LOGIN_HTML, error=error)
+@app.route("/logout", methods=["GET", "POST"])
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
 
 
 @app.route("/dashboard")
 @login_required
 def dashboard():
     try:
-        with get_db_connection() as connection:
-            stats = connection.execute(
-                """
+        with get_db_connection() as conn:
+            stats = conn.execute("""
                 SELECT
-                    (SELECT COUNT(*) FROM products
-                     WHERE is_active = TRUE) AS product_count,
-                    (SELECT COALESCE(SUM(quantity), 0)
-                     FROM stock) AS total_stock,
-                    (SELECT COUNT(*) FROM stock
-                     WHERE quantity <= critical_level
-                       AND critical_level > 0) AS critical_count
-                """
-            ).fetchone()
-
-        role = session.get("role", "STAFF")
-
-        return render_template_string(
-            DASHBOARD_HTML,
+                  (SELECT COUNT(*) FROM products WHERE is_active = TRUE) AS product_count,
+                  (SELECT COALESCE(SUM(quantity), 0) FROM stock) AS total_stock,
+                  (SELECT COUNT(*) FROM stock WHERE critical_level > 0
+                    AND quantity <= critical_level) AS critical_count
+            """).fetchone()
+        return render_template(
+            "dashboard.html",
             name=session.get("full_name", "Kullanıcı"),
-            role=role,
-            role_label=(
-                "Depo Yöneticisi" if role == "MANAGER"
-                else "Depo Personeli"
-            ),
-            product_count=stats["product_count"],
-            total_stock=stats["total_stock"],
-            critical_count=stats["critical_count"],
+            role=session.get("role", "STAFF"),
+            **stats,
         )
-
     except Exception:
         app.logger.exception("Dashboard loading failed")
-        return (
-            "Panel yüklenemedi. Veri tabanı bağlantısını ve "
-            "tabloları kontrol edin.",
-            503,
-        )
+        return render_error(500, "Panel yüklenemedi", "Veritabanı bağlantısını ve şema kurulumunu kontrol edin.")
 
 
-@app.route("/logout")
-def logout():
-    session.clear()
-    return redirect(url_for("login"))
+@app.route("/products", methods=["GET", "POST"])
+@login_required
+def products():
+    if request.method == "POST":
+        if session.get("role") != "MANAGER":
+            return render_error(403, "Yetkisiz işlem", "Ürün eklemek için yönetici yetkisi gerekir.")
+        code = request.form.get("product_code", "").strip()
+        name = request.form.get("product_name", "").strip()
+        unit = request.form.get("unit", "").strip()
+        description = request.form.get("description", "").strip() or None
+        if not code or not name or not unit:
+            flash("Ürün kodu, adı ve birimi zorunludur.", "error")
+        else:
+            try:
+                with get_db_connection() as conn:
+                    conn.execute("""
+                        INSERT INTO products (product_code, product_name, unit, description)
+                        VALUES (%s, %s, %s, %s)
+                    """, (code, name, unit, description))
+                flash("Ürün başarıyla eklendi.", "success")
+            except psycopg.errors.UniqueViolation:
+                flash("Bu ürün kodu zaten kullanılıyor.", "error")
+            except Exception:
+                app.logger.exception("Product creation failed")
+                flash("Ürün kaydedilemedi.", "error")
+        return redirect(url_for("products"))
+
+    query = request.args.get("q", "").strip()
+    with get_db_connection() as conn:
+        if query:
+            rows = conn.execute("""
+                SELECT product_id, product_code, product_name, unit, is_active
+                FROM products
+                WHERE product_code ILIKE %s OR product_name ILIKE %s
+                ORDER BY product_name
+            """, (f"%{query}%", f"%{query}%")).fetchall()
+        else:
+            rows = conn.execute("""
+                SELECT product_id, product_code, product_name, unit, is_active
+                FROM products ORDER BY product_name
+            """).fetchall()
+    return render_template("products.html", products=rows, search_query=query,
+                           name=session.get("full_name"), role=session.get("role"))
+
+
+@app.route("/stock")
+@login_required
+def stock():
+    query = request.args.get("q", "").strip()
+    with get_db_connection() as conn:
+        rows = conn.execute("""
+            SELECT p.product_code, p.product_name, p.unit,
+                   w.warehouse_name, l.location_code,
+                   s.quantity, s.critical_level
+            FROM stock s
+            JOIN products p ON p.product_id = s.product_id
+            JOIN locations l ON l.location_id = s.location_id
+            JOIN warehouses w ON w.warehouse_id = l.warehouse_id
+            WHERE (%s = '' OR p.product_code ILIKE %s OR p.product_name ILIKE %s)
+            ORDER BY p.product_name, w.warehouse_name, l.location_code
+        """, (query, f"%{query}%", f"%{query}%")).fetchall()
+    return render_template("stock.html", stock_items=rows, search_query=query,
+                           name=session.get("full_name"), role=session.get("role"))
+
+
+@app.route("/transactions")
+@login_required
+def transactions():
+    query = request.args.get("q", "").strip()
+    selected_type = request.args.get("type", "").strip().upper()
+    if selected_type not in ("", "IN", "OUT", "TRANSFER"):
+        selected_type = ""
+    with get_db_connection() as conn:
+        rows = conn.execute("""
+            SELECT t.transaction_id, p.product_name, p.unit, t.transaction_type,
+                   sl.location_code AS source_location,
+                   dl.location_code AS destination_location,
+                   t.quantity, u.full_name, t.created_at
+            FROM stock_transactions t
+            JOIN products p ON p.product_id = t.product_id
+            JOIN users u ON u.user_id = t.user_id
+            LEFT JOIN locations sl ON sl.location_id = t.source_location_id
+            LEFT JOIN locations dl ON dl.location_id = t.destination_location_id
+            WHERE (%s = '' OR p.product_code ILIKE %s OR p.product_name ILIKE %s)
+              AND (%s = '' OR t.transaction_type = %s)
+            ORDER BY t.created_at DESC LIMIT 300
+        """, (query, f"%{query}%", f"%{query}%", selected_type, selected_type)).fetchall()
+    return render_template("transactions.html", transactions=rows,
+                           search_query=query, selected_type=selected_type,
+                           name=session.get("full_name"), role=session.get("role"))
+
+
+@app.route("/operations", methods=["GET", "POST"])
+@login_required
+def operations():
+    if request.method == "POST":
+        transaction_type = request.form.get("transaction_type", "").upper()
+        try:
+            if transaction_type not in ("IN", "OUT"):
+                raise ValueError("İşlem türü geçersiz.")
+            product_id = int(request.form.get("product_id", ""))
+            location_id = int(request.form.get("location_id", ""))
+            quantity = positive_number(request.form.get("quantity"))
+            notes = request.form.get("notes", "").strip() or None
+            with get_db_connection() as conn:
+                with conn.transaction():
+                    if transaction_type == "IN":
+                        conn.execute("""
+                            INSERT INTO stock (product_id, location_id, quantity)
+                            VALUES (%s, %s, 0)
+                            ON CONFLICT (product_id, location_id) DO NOTHING
+                        """, (product_id, location_id))
+                        conn.execute("""
+                            UPDATE stock SET quantity = quantity + %s,
+                                updated_at = CURRENT_TIMESTAMP
+                            WHERE product_id = %s AND location_id = %s
+                        """, (quantity, product_id, location_id))
+                        source_id, destination_id = None, location_id
+                    else:
+                        row = conn.execute("""
+                            SELECT stock_id, quantity FROM stock
+                            WHERE product_id = %s AND location_id = %s
+                            FOR UPDATE
+                        """, (product_id, location_id)).fetchone()
+                        if not row or row["quantity"] < quantity:
+                            raise ValueError("Yetersiz stok. Çıkış işlemi yapılamadı.")
+                        conn.execute("""
+                            UPDATE stock SET quantity = quantity - %s,
+                                updated_at = CURRENT_TIMESTAMP
+                            WHERE stock_id = %s
+                        """, (quantity, row["stock_id"]))
+                        source_id, destination_id = location_id, None
+                    conn.execute("""
+                        INSERT INTO stock_transactions
+                            (product_id, user_id, transaction_type, source_location_id,
+                             destination_location_id, quantity, description, request_key)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    """, (product_id, session["user_id"], transaction_type,
+                          source_id, destination_id, quantity, notes, uuid.uuid4()))
+            flash("Stok işlemi başarıyla kaydedildi.", "success")
+        except ValueError as exc:
+            flash(str(exc), "error")
+        except Exception:
+            app.logger.exception("Stock operation failed")
+            flash("Stok işlemi kaydedilemedi.", "error")
+        return redirect(url_for("operations"))
+
+    with get_db_connection() as conn:
+        products_list = get_products(conn)
+        locations_list = get_locations(conn)
+    return render_template("operations.html", products=products_list,
+                           locations=locations_list)
+
+
+@app.route("/transfer", methods=["GET", "POST"])
+@login_required
+def transfer():
+    if request.method == "POST":
+        try:
+            product_id = int(request.form.get("product_id", ""))
+            source_id = int(request.form.get("source_location_id", ""))
+            destination_id = int(request.form.get("destination_location_id", ""))
+            quantity = positive_number(request.form.get("quantity"))
+            notes = request.form.get("notes", "").strip() or None
+            if source_id == destination_id:
+                raise ValueError("Kaynak ve hedef konum aynı olamaz.")
+            with get_db_connection() as conn:
+                with conn.transaction():
+                    source = conn.execute("""
+                        SELECT stock_id, quantity FROM stock
+                        WHERE product_id = %s AND location_id = %s FOR UPDATE
+                    """, (product_id, source_id)).fetchone()
+                    if not source or source["quantity"] < quantity:
+                        raise ValueError("Kaynak konumda yeterli stok bulunmuyor.")
+                    conn.execute("""
+                        UPDATE stock SET quantity = quantity - %s,
+                            updated_at = CURRENT_TIMESTAMP WHERE stock_id = %s
+                    """, (quantity, source["stock_id"]))
+                    conn.execute("""
+                        INSERT INTO stock (product_id, location_id, quantity)
+                        VALUES (%s, %s, 0)
+                        ON CONFLICT (product_id, location_id) DO NOTHING
+                    """, (product_id, destination_id))
+                    conn.execute("""
+                        UPDATE stock SET quantity = quantity + %s,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE product_id = %s AND location_id = %s
+                    """, (quantity, product_id, destination_id))
+                    conn.execute("""
+                        INSERT INTO stock_transactions
+                            (product_id, user_id, transaction_type, source_location_id,
+                             destination_location_id, quantity, description, request_key)
+                        VALUES (%s, %s, 'TRANSFER', %s, %s, %s, %s, %s)
+                    """, (product_id, session["user_id"], source_id, destination_id,
+                          quantity, notes, uuid.uuid4()))
+            flash("Stok transferi başarıyla tamamlandı.", "success")
+        except ValueError as exc:
+            flash(str(exc), "error")
+        except Exception:
+            app.logger.exception("Transfer failed")
+            flash("Transfer işlemi gerçekleştirilemedi.", "error")
+        return redirect(url_for("transfer"))
+    with get_db_connection() as conn:
+        products_list = get_products(conn)
+        locations_list = get_locations(conn)
+    return render_template("transfer.html", products=products_list, locations=locations_list)
+
+
+@app.route("/counts", methods=["GET", "POST"])
+@login_required
+def counts():
+    if request.method == "POST":
+        try:
+            product_id = int(request.form.get("product_id", ""))
+            location_id = int(request.form.get("location_id", ""))
+            counted_quantity = positive_number(request.form.get("counted_quantity"), allow_zero=True)
+            notes = request.form.get("notes", "").strip() or None
+            with get_db_connection() as conn:
+                with conn.transaction():
+                    row = conn.execute("""
+                        SELECT quantity FROM stock
+                        WHERE product_id = %s AND location_id = %s FOR UPDATE
+                    """, (product_id, location_id)).fetchone()
+                    system_quantity = row["quantity"] if row else Decimal("0")
+                    conn.execute("""
+                        INSERT INTO stock_counts
+                            (product_id, location_id, counted_by, system_quantity,
+                             counted_quantity, notes)
+                        VALUES (%s, %s, %s, %s, %s, %s)
+                    """, (product_id, location_id, session["user_id"],
+                          system_quantity, counted_quantity, notes))
+            flash("Sayım kaydı oluşturuldu. Yönetici onayı bekleniyor.", "success")
+        except ValueError as exc:
+            flash(str(exc), "error")
+        except Exception:
+            app.logger.exception("Count creation failed")
+            flash("Sayım kaydı oluşturulamadı.", "error")
+        return redirect(url_for("counts"))
+
+    with get_db_connection() as conn:
+        products_list = get_products(conn)
+        locations_list = get_locations(conn)
+        count_rows = conn.execute("""
+            SELECT c.count_id AS id, p.product_name, l.location_code AS location_name,
+                   c.system_quantity, c.counted_quantity, c.difference, c.status
+            FROM stock_counts c
+            JOIN products p ON p.product_id = c.product_id
+            JOIN locations l ON l.location_id = c.location_id
+            ORDER BY c.created_at DESC LIMIT 200
+        """).fetchall()
+        pending = []
+        if session.get("role") == "MANAGER":
+            pending = conn.execute("""
+                SELECT c.count_id AS id, c.product_id, c.location_id,
+                       p.product_name, l.location_code AS location_name,
+                       c.system_quantity, c.counted_quantity, c.difference
+                FROM stock_counts c
+                JOIN products p ON p.product_id = c.product_id
+                JOIN locations l ON l.location_id = c.location_id
+                WHERE c.status = 'PENDING' ORDER BY c.created_at
+            """).fetchall()
+    return render_template("counts.html", products=products_list, locations=locations_list,
+                           counts=count_rows, pending_counts=pending,
+                           role=session.get("role"))
+
+
+def process_count_decision(count_id, approve):
+    with get_db_connection() as conn:
+        with conn.transaction():
+            count = conn.execute("""
+                SELECT * FROM stock_counts WHERE count_id = %s FOR UPDATE
+            """, (count_id,)).fetchone()
+            if not count or count["status"] != "PENDING":
+                raise ValueError("Sayım kaydı bulunamadı veya daha önce işlenmiş.")
+            if approve:
+                conn.execute("""
+                    INSERT INTO stock (product_id, location_id, quantity)
+                    VALUES (%s, %s, 0)
+                    ON CONFLICT (product_id, location_id) DO NOTHING
+                """, (count["product_id"], count["location_id"]))
+                stock_row = conn.execute("""
+                    SELECT stock_id, quantity FROM stock
+                    WHERE product_id = %s AND location_id = %s FOR UPDATE
+                """, (count["product_id"], count["location_id"])).fetchone()
+                difference = count["counted_quantity"] - stock_row["quantity"]
+                conn.execute("""
+                    UPDATE stock SET quantity = %s, updated_at = CURRENT_TIMESTAMP
+                    WHERE stock_id = %s
+                """, (count["counted_quantity"], stock_row["stock_id"]))
+                if difference > 0:
+                    t_type, source, destination, amount = "IN", None, count["location_id"], difference
+                elif difference < 0:
+                    t_type, source, destination, amount = "OUT", count["location_id"], None, abs(difference)
+                else:
+                    t_type, source, destination, amount = None, None, None, None
+                if t_type:
+                    conn.execute("""
+                        INSERT INTO stock_transactions
+                            (product_id, user_id, transaction_type, source_location_id,
+                             destination_location_id, quantity, description, request_key)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    """, (count["product_id"], session["user_id"], t_type,
+                          source, destination, amount,
+                          f"Onaylı stok sayımı #{count_id}", uuid.uuid4()))
+                status = "APPROVED"
+            else:
+                status = "REJECTED"
+            conn.execute("""
+                UPDATE stock_counts SET status = %s, approved_by = %s
+                WHERE count_id = %s
+            """, (status, session["user_id"], count_id))
+
+
+@app.route("/counts/<int:count_id>/approve", methods=["POST"])
+@manager_required
+def approve_count(count_id):
+    try:
+        process_count_decision(count_id, True)
+        flash("Sayım onaylandı ve stok miktarı güncellendi.", "success")
+    except ValueError as exc:
+        flash(str(exc), "error")
+    except Exception:
+        app.logger.exception("Count approval failed")
+        flash("Sayım onaylanamadı.", "error")
+    return redirect(url_for("counts"))
+
+
+@app.route("/counts/<int:count_id>/reject", methods=["POST"])
+@manager_required
+def reject_count(count_id):
+    try:
+        process_count_decision(count_id, False)
+        flash("Sayım reddedildi.", "success")
+    except ValueError as exc:
+        flash(str(exc), "error")
+    except Exception:
+        app.logger.exception("Count rejection failed")
+        flash("Sayım reddedilemedi.", "error")
+    return redirect(url_for("counts"))
+
+
+@app.route("/users", methods=["GET", "POST"])
+@manager_required
+def users():
+    if request.method == "POST":
+        full_name = request.form.get("full_name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        role = request.form.get("role", "").upper()
+        if not full_name or not email or len(password) < 10 or role not in ("STAFF", "MANAGER"):
+            flash("Bilgileri kontrol edin. Parola en az 10 karakter olmalıdır.", "error")
+        else:
+            try:
+                with get_db_connection() as conn:
+                    conn.execute("""
+                        INSERT INTO users (full_name, email, password_hash, role)
+                        VALUES (%s, %s, %s, %s)
+                    """, (full_name, email, generate_password_hash(password), role))
+                flash("Kullanıcı oluşturuldu.", "success")
+            except psycopg.errors.UniqueViolation:
+                flash("Bu e-posta adresi zaten kayıtlı.", "error")
+            except Exception:
+                app.logger.exception("User creation failed")
+                flash("Kullanıcı oluşturulamadı.", "error")
+        return redirect(url_for("users"))
+    with get_db_connection() as conn:
+        user_rows = conn.execute("""
+            SELECT full_name, email, role, is_active, created_at
+            FROM users ORDER BY created_at DESC
+        """).fetchall()
+    return render_template("users.html", users=user_rows)
+
+
+@app.route("/reports")
+@manager_required
+def reports():
+    start_date = request.args.get("start_date", "")
+    end_date = request.args.get("end_date", "")
+    transaction_type = request.args.get("transaction_type", "").upper()
+    if transaction_type not in ("", "IN", "OUT", "TRANSFER"):
+        transaction_type = ""
+    try:
+        start_value = date.fromisoformat(start_date) if start_date else None
+        end_value = date.fromisoformat(end_date) if end_date else None
+        if start_value and end_value and start_value > end_value:
+            raise ValueError
+    except ValueError:
+        flash("Tarih aralığı geçersiz.", "error")
+        return redirect(url_for("reports"))
+    with get_db_connection() as conn:
+        stats = conn.execute("""
+            SELECT
+              (SELECT COUNT(*) FROM products WHERE is_active = TRUE) AS product_count,
+              (SELECT COALESCE(SUM(quantity), 0) FROM stock) AS total_stock,
+              (SELECT COUNT(*) FROM stock WHERE critical_level > 0
+                AND quantity <= critical_level) AS critical_count,
+              (SELECT COUNT(*) FROM stock_transactions
+                WHERE (%s::date IS NULL OR created_at::date >= %s::date)
+                  AND (%s::date IS NULL OR created_at::date <= %s::date)
+                  AND (%s = '' OR transaction_type = %s)) AS transaction_count
+        """, (start_value, start_value, end_value, end_value,
+              transaction_type, transaction_type)).fetchone()
+        report_rows = conn.execute("""
+            SELECT t.created_at, p.product_name, t.transaction_type,
+                   t.quantity, u.full_name AS user_name
+            FROM stock_transactions t
+            JOIN products p ON p.product_id = t.product_id
+            JOIN users u ON u.user_id = t.user_id
+            WHERE (%s::date IS NULL OR t.created_at::date >= %s::date)
+              AND (%s::date IS NULL OR t.created_at::date <= %s::date)
+              AND (%s = '' OR t.transaction_type = %s)
+            ORDER BY t.created_at DESC LIMIT 300
+        """, (start_value, start_value, end_value, end_value,
+              transaction_type, transaction_type)).fetchall()
+        critical_rows = conn.execute("""
+            SELECT p.product_code AS code, p.product_name AS name,
+                   SUM(s.quantity) AS current_stock,
+                   MAX(s.critical_level) AS minimum_stock
+            FROM stock s JOIN products p ON p.product_id = s.product_id
+            WHERE s.critical_level > 0
+            GROUP BY p.product_id, p.product_code, p.product_name
+            HAVING SUM(s.quantity) <= MAX(s.critical_level)
+            ORDER BY p.product_name
+        """).fetchall()
+    return render_template("reports.html", **stats, transactions=report_rows,
+                           critical_products=critical_rows, start_date=start_date,
+                           end_date=end_date, transaction_type=transaction_type)
+
+
+@app.route("/locations", methods=["GET", "POST"])
+@login_required
+def locations():
+    if request.method == "POST":
+        if session.get("role") != "MANAGER":
+            return render_error(403, "Yetkisiz işlem", "Depo ve raf oluşturmak için yönetici yetkisi gerekir.")
+        action = request.form.get("action")
+        try:
+            with get_db_connection() as conn:
+                if action == "create_warehouse":
+                    code = request.form.get("warehouse_code", "").strip()
+                    name = request.form.get("warehouse_name", "").strip()
+                    address = request.form.get("warehouse_address", "").strip() or None
+                    if not code or not name:
+                        raise ValueError("Depo kodu ve adı zorunludur.")
+                    conn.execute("""
+                        INSERT INTO warehouses (warehouse_code, warehouse_name, address)
+                        VALUES (%s, %s, %s)
+                    """, (code, name, address))
+                    flash("Depo oluşturuldu.", "success")
+                elif action == "create_location":
+                    warehouse_id = int(request.form.get("warehouse_id", ""))
+                    code = request.form.get("location_code", "").strip()
+                    name = request.form.get("location_name", "").strip()
+                    if not code or not name:
+                        raise ValueError("Konum kodu ve adı zorunludur.")
+                    conn.execute("""
+                        INSERT INTO locations (warehouse_id, location_code, description)
+                        VALUES (%s, %s, %s)
+                    """, (warehouse_id, code, name))
+                    flash("Raf/konum oluşturuldu.", "success")
+                else:
+                    raise ValueError("İşlem türü geçersiz.")
+        except ValueError as exc:
+            flash(str(exc), "error")
+        except psycopg.errors.UniqueViolation:
+            flash("Bu depo veya konum kodu zaten kullanılıyor.", "error")
+        except Exception:
+            app.logger.exception("Location management failed")
+            flash("Depo veya konum kaydedilemedi.", "error")
+        return redirect(url_for("locations"))
+    with get_db_connection() as conn:
+        warehouses = conn.execute("""
+            SELECT warehouse_id AS id, warehouse_code AS code,
+                   warehouse_name AS name, address, is_active
+            FROM warehouses ORDER BY warehouse_name
+        """).fetchall()
+        location_rows = conn.execute("""
+            SELECT l.location_id AS id, l.location_code AS code,
+                   COALESCE(l.description, l.location_code) AS name,
+                   l.is_active, w.warehouse_name
+            FROM locations l JOIN warehouses w ON w.warehouse_id = l.warehouse_id
+            ORDER BY w.warehouse_name, l.location_code
+        """).fetchall()
+    return render_template("locations.html", warehouses=warehouses,
+                           locations=location_rows, role=session.get("role"))
+
+
+@app.errorhandler(403)
+def forbidden(_error):
+    return render_error(403, "Erişim engellendi", "Bu sayfaya erişim yetkiniz bulunmuyor.")
+
+
+@app.errorhandler(404)
+def not_found(_error):
+    return render_error(404, "Sayfa bulunamadı", "Aradığınız sayfa mevcut değil.")
+
+
+@app.errorhandler(500)
+def internal_error(_error):
+    return render_error(500, "Sunucu hatası", "Beklenmeyen bir hata oluştu.")
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    if not app.config["SECRET_KEY"]:
+        raise RuntimeError("SECRET_KEY environment variable is required.")
+    app.run(host="127.0.0.1", port=int(os.getenv("PORT", "5000")), debug=False)
