@@ -32,7 +32,7 @@
         <section class="card">
             <h2>Yeni Stok İşlemi</h2>
 
-            <form method="POST" action="{{ url_for('operations') }}">
+            <form method="POST" action="{{ url_for('operations') }}" data-offline-draft="true">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="request_key" value="{{ request_key }}">
                 <div class="form-group">
@@ -57,6 +57,18 @@
                     </select>
                 </div>
 
+                <div class="form-group">
+                    <label for="unit_code">İşlem Birimi (dönüşüm tanımlıysa)</label>
+                    <input id="unit_code" name="unit_code" maxlength="20" placeholder="Boş bırakılırsa temel birim">
+                </div>
+                <div class="form-group">
+                    <label for="batch_code">Parti / Lot Kodu (girişte isteğe bağlı)</label>
+                    <input id="batch_code" name="batch_code" maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label for="expiry_date">Son Kullanma Tarihi (varsa)</label>
+                    <input id="expiry_date" name="expiry_date" type="date">
+                </div>
                 <div class="form-group">
                     <label for="quantity">Miktar</label>
                     <input
