@@ -32,7 +32,7 @@
         <section class="card">
             <h2>Yeni Transfer Oluştur</h2>
 
-            <form method="POST" action="{{ url_for('transfer') }}" data-confirm="Seçilen ürün ve miktarı hedef konuma aktarmak istediğinizi onaylıyor musunuz?">
+            <form method="POST" action="{{ url_for('create_transfer_request') }}" data-offline-draft="true" data-confirm="Seçilen ürün ve miktarı hedef konuma aktarmak istediğinizi onaylıyor musunuz?">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="request_key" value="{{ request_key }}">
                 <div class="form-group">
@@ -94,7 +94,7 @@
                 </div>
 
                 <button type="submit" class="btn btn-primary">
-                    Transferi Gerçekleştir
+                    Transferi Yola Çıkar
                 </button>
             </form>
         </section>
@@ -105,7 +105,7 @@
                 <li>Transfer miktarı sıfırdan büyük olmalıdır.</li>
                 <li>Kaynak konumda yeterli stok bulunmalıdır.</li>
                 <li>Kaynak ve hedef konum aynı olamaz.</li>
-                <li>Transfer işlemi tamamlandığında stok miktarları güncellenmelidir.</li>
+                <li>Kaynak stok transfer isteğiyle ayrılır; hedef depo teslim aldığında stoğa eklenir.</li>
                 <li>İşlem, kullanıcı ve tarih bilgileriyle kayıt altına alınmalıdır.</li>
             </ul>
         </section>
