@@ -7,7 +7,7 @@
     <title>Kontrol Paneli | DepoTakip</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body class="dashboard-page">
+<body class="dashboard-page" data-page="dashboard">
 
     {% set active_page = 'dashboard' %}
     {% include '_sidebar.html' %}
@@ -38,6 +38,7 @@
         </header>
 
         <section class="welcome-banner">
+            <div><a class="btn btn-primary" href="/static/offline.html">Çevrimdışı çalışma alanı</a><p id="offline-cache-status" aria-live="polite">Cihaz verileri hazırlanıyor…</p></div>
             <div>
                 <h2>Hoş geldiniz, {{ name }}!</h2>
                 <p>Depo ve stok işlemlerinizi buradan yönetebilirsiniz.</p>
@@ -144,5 +145,6 @@
 
     </main>
 
+<script src="/static/js/offline.js" defer></script>
 </body>
 </html>
