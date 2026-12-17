@@ -9,7 +9,7 @@
 
 # 3.1. İş Akış Diyagramı (Workflow Diagram)
 
-Bu diyagram, kullanıcıların sisteme girişinden stok işleminin tamamlanmasına kadar olan temel süreci göstermektedir. Depo personeli ve yönetici sayım kaydı oluşturabilir; bekleyen sayımın onay veya reddi yalnızca yönetici tarafından yapılır.
+Bu diyagram, kullanıcıların sisteme girişinden stok işleminin tamamlanmasına kadar olan temel süreci göstermektedir. Stok giriş/çıkış ve transfer istekleri benzersiz request_key ile korunur; hasarlı ürünler yalnızca KARANTINA konumuna alınabilir. Depo personeli ve yönetici sayım kaydı oluşturabilir; bekleyen sayımın onay veya reddi yalnızca yönetici tarafından yapılır.
 
 ```mermaid
 flowchart TD
@@ -25,11 +25,13 @@ flowchart TD
     G -- Evet --> I[İşlem türünü seç]
     I --> J{İşlem türü}
     J -- Stok Girişi --> K[Miktar ve hedef konum gir]
+    J -- Hasarlı ürün --> KQ[Hasar açıklaması ve KARANTİNA konumu seç]
     J -- Stok Çıkışı --> L[Miktar ve kaynak konum gir]
-    J -- Transfer --> M[Kaynak ve hedef konum seç]
+    J -- Transfer --> M[Kaynak ve hedef konum seç ve onayla]
     J -- Stok Sorgulama --> N[Mevcut stok bilgilerini göster]
     J -- Sayım --> O[Sayım kaydı oluştur]
     K --> P[Verileri doğrula]
+    KQ --> P
     L --> P
     M --> P
     O --> Q{Yönetici yetkili mi?}
@@ -38,12 +40,15 @@ flowchart TD
     P --> S{İşlem kurallara uygun mu?}
     S -- Hayır --> T[Hata mesajı göster]
     T --> I
-    S -- Evet --> U[Stok hareketini kaydet]
+    S -- Evet --> RQ{İşlem anahtarı daha önce kullanılmış mı?}
+    RQ -- Evet --> DUP[Yinelenen isteği reddet]
+    RQ -- Hayır --> U[Stok hareketini kaydet]
     U --> V[Stok miktarını güncelle]
     V --> W{Kritik stok seviyesinin altında mı?}
     W -- Evet --> X[Bildirim oluştur]
     W -- Hayır --> Y[İşlem sonucunu göster]
     X --> Y
+    DUP --> Y
     N --> Z([Bitiş])
     Y --> Z
     R --> Z
@@ -299,6 +304,7 @@ erDiagram
         decimal counted_quantity
         decimal difference
         string status
+        string request_key UK
         int approved_by FK
         datetime created_at
     }
