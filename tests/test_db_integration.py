@@ -490,3 +490,40 @@ def test_staff_cannot_operate_in_unassigned_warehouse(db_client):
             (product_id, restricted_location),
         ).fetchone()[0]
     assert count == 0
+
+
+def test_fefo_issue_uses_earliest_valid_expiry_and_skips_expired(db_client):
+    client, product_id, locations = db_client
+    from datetime import date, timedelta
+
+    source = locations[0]
+    with psycopg.connect(DATABASE_URL) as conn:
+        conn.execute("UPDATE stock SET quantity=10 WHERE product_id=%s AND location_id=%s",
+                     (product_id,source))
+        conn.execute("DELETE FROM product_batches WHERE product_id=%s AND location_id=%s",
+                     (product_id,source))
+        conn.execute("""
+            INSERT INTO product_batches(product_id,location_id,batch_code,expiry_date,quantity)
+            VALUES
+              (%s,%s,'EXPIRED',%s,20),
+              (%s,%s,'SOON',%s,3),
+              (%s,%s,'LATER',%s,5)
+        """, (product_id,source,date.today()-timedelta(days=1),
+              product_id,source,date.today()+timedelta(days=10),
+              product_id,source,date.today()+timedelta(days=60)))
+    post_data(client, "/advanced/batches/issue",
+              product_id=str(product_id), location_id=str(source),
+              quantity="4", unit_code="", request_key=str(uuid.uuid4()))
+    with psycopg.connect(DATABASE_URL) as conn:
+        lots = dict(conn.execute("""
+            SELECT batch_code,quantity FROM product_batches
+            WHERE product_id=%s AND location_id=%s
+        """, (product_id,source)).fetchall())
+        total = conn.execute(
+            "SELECT quantity FROM stock WHERE product_id=%s AND location_id=%s",
+            (product_id,source),
+        ).fetchone()[0]
+    assert lots["EXPIRED"] == Decimal("20.00")
+    assert lots["SOON"] == Decimal("0.00")
+    assert lots["LATER"] == Decimal("4.00")
+    assert total == Decimal("6.00")
