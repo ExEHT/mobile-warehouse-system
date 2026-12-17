@@ -529,7 +529,15 @@ def transfer():
     with get_db_connection() as conn:
         products_list = get_products(conn)
         locations_list = get_locations(conn)
+        all_locations = conn.execute("""
+            SELECT l.location_id AS id,l.location_code AS code,
+                   COALESCE(l.description,l.location_code) AS name,w.warehouse_name
+            FROM locations l JOIN warehouses w ON w.warehouse_id=l.warehouse_id
+            WHERE l.is_active=TRUE AND w.is_active=TRUE
+            ORDER BY w.warehouse_name,l.location_code
+        """).fetchall()
     return render_template("transfer.html", products=products_list, locations=locations_list,
+                           all_locations=all_locations,
                            request_key=str(uuid.uuid4()), name=session.get("full_name"),
                            role=session.get("role"))
 
