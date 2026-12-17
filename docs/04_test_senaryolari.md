@@ -20,17 +20,17 @@ Bu belge normal akışları, alternatif akışları ve hata durumlarını tanım
 | TS-11 | Yetkilendirme | STAFF oturumu açık | Yöneticiye özel kullanıcı/rapor/sayım onay işlemini aç | Erişim engellenir | Rol kontrolü |
 | TS-12 | Güvenlik | Oturum açık | CSRF token olmadan POST isteği gönder | İstek 400 ile reddedilir | Otomatik birim testi |
 | TS-13 | Hata | Zorunlu alanlı işlem formu açık | Zorunlu alanı boş bırak | İşlem yapılmaz, kullanıcı bilgilendirilir | Form doğrulaması |
-| TS-14 | Normal | Birden fazla hareket yapılmış | Stok hareketleri sayfasını aç | Hareket türü, kaynak/hedef, miktar, kullanıcı ve tarih görüntülenir | Canlı demo |
+| TS-14 | Normal | Birden fazla hareket yapılmış | Stok hareketleri sayfasını aç | Hareket türü, kaynak/hedef, miktar, kullanıcı ve tarih görüntülenir | Canlı demo |\n| TS-15 | Yetkilendirme | STAFF oturumu açık | Ürün veya depo/raf oluşturmayı dene | İstek 403 ile reddedilir, kayıt oluşturulmaz | PostgreSQL entegrasyon testi |\n| TS-16 | Güvenlik | Oturum kapatma bağlantısı | GET yöntemiyle `/logout` isteği gönder | İstek 405 ile reddedilir; oturum GET ile kapatılamaz | Otomatik birim testi |
 
 ## Otomatik test kapsamı
 
 - Sayısal miktar doğrulama: pozitif, sıfır, negatif ve sayısal olmayan değerler.
 - Oturum gerektiren sayfalara anonim erişimin giriş ekranına yönlendirilmesi.
 - Oturum kapatma ve CSRF koruması.
-- CSRF token olmadan veya geçersiz token ile POST isteğinin reddedilmesi.
+- CSRF token olmadan veya geçersiz token ile POST isteğinin reddedilmesi.\n- GET ile oturum kapatmanın reddedilmesi (405).\n- STAFF rolünün yönetici sayfalarına, sayım onayına, ürün ve depo/raf oluşturmaya erişememesi (403 veya yönetici sayfasına yönlendirme).
 - PostgreSQL üzerinde stok girişi, çıkışı, yetersiz stok kontrolü, transfer ve yönetici sayım onayı.
 - Transfer, sayım, operasyon, depo/raf ve rapor sayfalarının oturum bilgileriyle hatasız render edilmesi.
 
 ## Kanıt ve sonuç notu
 
-GitHub Actions otomatik testleri, ilgili commit'lerin CI sonuçlarında görülebilir. Canlı demo kontrollerinde yönetici girişi, stok girişi/çıkışı, transfer, sayım kaydı ve hareket geçmişi ekranları kullanıcı tarafından kontrol edilmiştir. Her senaryo için yeni canlı test yapılmadıysa sonuç "başarılı" olarak işaretlenmemelidir.
+Test kodunda 14 birim testi ve 4 PostgreSQL entegrasyon testi bulunmaktadır. Son rol yetkisi testlerini içeren GitHub Actions çalıştırması (#51) hem birim hem entegrasyon işlerinde başarılı tamamlanmıştır. GitHub Actions otomatik testleri, ilgili commit'lerin CI sonuçlarında görülebilir. Canlı demo kontrollerinde yönetici girişi, stok girişi/çıkışı, transfer, sayım kaydı ve hareket geçmişi ekranları kullanıcı tarafından kontrol edilmiştir. Her senaryo için yeni canlı test yapılmadıysa sonuç "başarılı" olarak işaretlenmemelidir.
