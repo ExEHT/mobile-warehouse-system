@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kontrol Paneli | DepoTakip</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dashboard-page">
+
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">D</div>
+            <span>DepoTakip</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('dashboard') }}" class="nav-link active">
+                <span>▦</span> Genel Bakış
+            </a>
+            <a href="{{ url_for('products') }}" class="nav-link">
+                <span>▤</span> Ürünler
+            </a>
+            <a href="{{ url_for('stock') }}" class="nav-link">
+                <span>▣</span> Stok Durumu
+            </a>
+            <a href="{{ url_for('transactions') }}" class="nav-link">
+                <span>↔</span> Stok Hareketleri
+            </a>
+            <a href="{{ url_for('transfer') }}" class="nav-link">
+                <span>⇄</span> Depo Transferi
+            </a>
+
+            {% if role == 'MANAGER' %}
+            <div class="nav-section-title">YÖNETİM</div>
+            <a href="{{ url_for('counts') }}" class="nav-link">
+                <span>✓</span> Stok Sayımı
+            </a>
+            <a href="{{ url_for('users') }}" class="nav-link">
+                <span>♙</span> Kullanıcı Yönetimi
+            </a>
+            <a href="{{ url_for('reports') }}" class="nav-link">
+                <span>▥</span> Raporlar
+            </a>
+            {% endif %}
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="{{ url_for('logout') }}" class="nav-link logout-link">
+                <span>↪</span> Oturumu Kapat
+            </a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Genel Bakış</h1>
+                <p>Depo operasyonlarınızın genel durumu.</p>
+            </div>
+
+            <div class="user-info">
+                <div class="user-avatar">
+                    {{ name[:1]|upper }}
+                </div>
+                <div>
+                    <strong>{{ name }}</strong>
+                    <small>
+                        {% if role == 'MANAGER' %}
+                            Depo Yöneticisi
+                        {% else %}
+                            Depo Personeli
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        </header>
+
+        <section class="welcome-banner">
+            <div>
+                <h2>Hoş geldiniz, {{ name }}!</h2>
+                <p>Depo ve stok işlemlerinizi buradan yönetebilirsiniz.</p>
+            </div>
+            <div class="welcome-symbol">▦</div>
+        </section>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <section class="stats-grid">
+
+            <article class="stat-card">
+                <div class="stat-icon blue">▤</div>
+                <div>
+                    <span>Toplam Ürün</span>
+                    <strong>{{ product_count }}</strong>
+                </div>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-icon green">▣</div>
+                <div>
+                    <span>Toplam Stok</span>
+                    <strong>{{ total_stock }}</strong>
+                </div>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-icon orange">!</div>
+                <div>
+                    <span>Kritik Stok Kaydı</span>
+                    <strong>{{ critical_count }}</strong>
+                </div>
+            </article>
+
+        </section>
+
+        <section class="section-heading">
+            <div>
+                <h2>Hızlı İşlemler</h2>
+                <p>Sık kullanılan depo işlemlerine hızlı erişim.</p>
+            </div>
+        </section>
+
+        <section class="quick-actions">
+
+            <a href="{{ url_for('products') }}" class="action-card">
+                <span class="action-icon">＋</span>
+                <strong>Ürünleri Görüntüle</strong>
+                <small>Ürün bilgilerini incele</small>
+            </a>
+
+            <a href="{{ url_for('stock') }}" class="action-card">
+                <span class="action-icon">▣</span>
+                <strong>Stok Sorgula</strong>
+                <small>Güncel stok miktarlarını gör</small>
+            </a>
+
+            <a href="{{ url_for('transactions') }}" class="action-card">
+                <span class="action-icon">↔</span>
+                <strong>Stok Hareketleri</strong>
+                <small>İşlem geçmişini incele</small>
+            </a>
+
+            <a href="{{ url_for('transfer') }}" class="action-card">
+                <span class="action-icon">⇄</span>
+                <strong>Depo Transferi</strong>
+                <small>Ürünleri farklı konumlara aktar</small>
+            </a>
+
+        </section>
+
+        <footer class="dashboard-footer">
+            Mobil Depo ve Stok Takip Sistemi · CENG 409
+        </footer>
+
+    </main>
+
+</body>
+</html>
