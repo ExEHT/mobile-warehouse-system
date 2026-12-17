@@ -74,7 +74,7 @@
 <h2>Depolar Arası Teslim Kontrollü Transfer</h2>
 <p>Transfer isteğinde miktar kaynak stoktan ayrılır. Hedef depo teslim aldığında hedef stoğa eklenir.</p>
 <form method="POST" action="{{ url_for('create_transfer_request') }}" data-confirm="Transfer isteğini oluşturmak istiyor musunuz?">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="request_key" value="{{ namespace(key='').key or '' }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="request_key" value="{{ request_key }}">
 <div class="form-group"><label>Ürün</label><select name="product_id" required>{% for p in products %}<option value="{{ p.product_id }}">{{ p.product_code }} — {{ p.product_name }}</option>{% endfor %}</select></div>
 <div class="form-group"><label>Kaynak</label><select name="source_location_id" required>{% for l in locations %}<option value="{{ l.location_id }}">{{ l.warehouse_name }} — {{ l.location_code }}</option>{% endfor %}</select></div>
 <div class="form-group"><label>Hedef</label><select name="destination_location_id" required>{% for l in locations %}<option value="{{ l.location_id }}">{{ l.warehouse_name }} — {{ l.location_code }}</option>{% endfor %}</select></div>
@@ -96,7 +96,7 @@
 <form method="POST" action="{{ url_for('save_warehouse_assignments') }}" style="border-top:1px solid var(--border);padding:12px 0">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="user_id" value="{{ u.user_id }}">
 <strong>{{ u.full_name }} — {{ u.email }}</strong>
-<div class="form-group">{% for w in warehouses %}<label style="display:block"><input type="checkbox" name="warehouse_ids" value="{{ w.warehouse_id }}" {% if (u.user_id,w.warehouse_id) in assignments|map(attribute='__dict__')|list %}checked{% endif %}> {{ w.warehouse_name }}</label>{% endfor %}</div>
+<div class="form-group">{% for w in warehouses %}<label style="display:block"><input type="checkbox" name="warehouse_ids" value="{{ w.warehouse_id }}" {% if (u.user_id,w.warehouse_id) in assignment_pairs %}checked{% endif %}> {{ w.warehouse_name }}</label>{% endfor %}</div>
 <button class="btn btn-primary" type="submit">Erişimleri Kaydet</button>
 </form>
 {% endfor %}
