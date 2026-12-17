@@ -148,6 +148,15 @@ function setupOfflineDrafts() {
         });
     });
 
+    const clearButton = document.getElementById("clear-offline-drafts");
+    if (clearButton) {
+        clearButton.addEventListener("click", async () => {
+            if (!confirm("Cihazda bekleyen tüm çevrimdışı taslakları silmek istiyor musunuz?")) return;
+            await withStore("readwrite", store => store.clear());
+            updateStatus();
+        });
+    }
+
     const flushButton = document.getElementById("send-offline-drafts");
     if (flushButton) {
         flushButton.addEventListener("click", async () => {
