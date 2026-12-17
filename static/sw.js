@@ -3,7 +3,6 @@ const SHELL = [
   "/static/css/style.css",
   "/static/js/app.js",
   "/static/js/advanced.js",
-  "/static/js/offline.js",
   "/static/offline.js",
   "/static/offline.html",
   "/static/manifest.webmanifest",
