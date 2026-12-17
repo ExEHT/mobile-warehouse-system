@@ -88,6 +88,7 @@
                             <th style="padding:13px;">Ürün Adı</th>
                             <th style="padding:13px;">Birim</th>
                             <th style="padding:13px;">Durum</th>
+                            {% if role == 'MANAGER' %}<th style="padding:13px;">Yönetim</th>{% endif %}
                         </tr>
                     </thead>
                     <tbody>
@@ -99,10 +100,20 @@
                             <td style="padding:13px;">
                                 {{ 'Aktif' if product.is_active else 'Pasif' }}
                             </td>
+                            {% if role == 'MANAGER' %}
+                            <td style="padding:13px;">
+                                <form method="POST" action="{{ url_for('products') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="toggle_status">
+                                    <input type="hidden" name="product_id" value="{{ product.product_id }}">
+                                    <button class="btn btn-primary" type="submit">{{ 'Pasife Al' if product.is_active else 'Etkinleştir' }}</button>
+                                </form>
+                            </td>
+                            {% endif %}
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="4" style="padding:25px;text-align:center;color:#64748b;">
+                            <td colspan="{{ 5 if role == 'MANAGER' else 4 }}" style="padding:25px;text-align:center;color:#64748b;">
                                 Henüz ürün kaydı bulunmuyor.
                             </td>
                         </tr>
