@@ -15,7 +15,7 @@ Veri tabanı tasarımı; stok giriş, stok çıkış, transfer, sayım ve stok d
 
 ## 2.2. Veri Tabanı Tabloları
 
-Sistemde toplam sekiz temel tablo bulunmaktadır. `stock_counts` tablosunda aynı sayım isteğinin yinelenmesini engelleyen benzersiz `request_key` alanı da bulunur:
+Temel sekiz tabloya ek olarak beş gelişmiş takip tablosu kullanılır; toplam on üç tablo vardır. `stock_counts` tablosunda aynı sayım isteğinin yinelenmesini engelleyen benzersiz `request_key` alanı da bulunur:
 
 1. Users
 2. Products
@@ -278,3 +278,17 @@ Sekiz temel tablo aracılığıyla kullanıcı yönetimi, ürün takibi, depo ve
 
 **Doküman:** 02 – Veri Tabanı Tasarımı  
 **Proje:** Mobil Depo ve Stok Takip Sistemi
+
+## 2.7. Gelişmiş depo tabloları
+
+- ProductBatches: batch_id (PK), product_id (FK), location_id (FK), batch_code, expiry_date, quantity, request_key (unique), created_at. Parti miktarı negatif olamaz; FEFO çıkışı tarihi en yakın geçerli partiden yapılır.
+- ProductUnitConversions: conversion_id (PK), product_id (FK), unit_code, factor_to_base. Ürün/birim çifti benzersiz, katsayı pozitiftir.
+- UserWarehouses: user_id (PK/FK), warehouse_id (PK/FK), assigned_at. Personel-depo N:M ilişkisini kurar.
+- TransferRequests: transfer_id (PK), transaction_id (FK), product_id (FK), source_location_id (FK), destination_location_id (FK), quantity, requested_by (FK), received_by (FK), status, notes, request_key (unique), created_at, received_at. Durum IN_TRANSIT, RECEIVED veya CANCELLED olabilir.
+- TransferBatchAllocations: allocation_id (PK), transfer_id (FK), batch_code, expiry_date, quantity. Transfer sırasında taşınan parti dağılımını korur.
+
+İlişkiler: Products 1:N ProductBatches ve ProductUnitConversions; Locations 1:N ProductBatches; Users N:M Warehouses ilişkisi UserWarehouses üzerinden kurulur; TransferRequests 1:N TransferBatchAllocations ilişkisine sahiptir.
+
+## 2.8. Sonuç
+
+On üç ilişkili tablo; temel depo yönetiminin yanında parti izleme, birim dönüşümü, depo bazlı yetki ve transfer teslim sürecini destekler.
