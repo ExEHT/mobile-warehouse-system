@@ -307,3 +307,12 @@ Proje aşağıdaki kriterlerin karşılanması durumunda başarılı kabul edili
 
 **Doküman:** 01 – Gereksinim Analizi  
 **Proje:** Mobil Depo ve Stok Takip Sistemi
+
+## 1.13. İleri depo yönetimi kapsamı
+
+- Parti/lot ve son kullanma tarihi: Parti kodu, konum, tarih ve miktar ayrı izlenir. Süresi geçmiş parti stoğa alınmaz ve çıkışta kullanılmaz. FEFO ile tarihi en yakın uygun parti önce tüketilir.
+- Teslim onaylı transfer: Kaynak stok transfer başlatılırken ayrılır; hedef depo yetkilisi teslim aldığında hedef stok artırılır.
+- Birim dönüşümü: Ürün bazında alternatif birim katsayısı tanımlanır; stok hareketleri temel birimde saklanır.
+- Depo bazlı erişim: STAFF yalnızca atandığı depolarda işlem yapabilir; kontrol sunucu tarafında uygulanır. MANAGER tüm depolara erişir.
+- Barkod/QR: Benzersiz ürün barkodu ve desteklenen tarayıcılarda kamera taraması; destek yoksa manuel giriş.
+- Çevrimdışı taslak: Form verileri IndexedDB'de taslak olarak saklanabilir. Taslak çevrimiçi olunca kullanıcı tarafından yeniden gönderilir ve sunucuda güncel stok/rol kurallarıyla doğrulanır. Yerel taslak stok hareketi değildir.
