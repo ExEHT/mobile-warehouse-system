@@ -1,0 +1,22 @@
+# Yapay Zekâ Destekli Geliştirme Günlüğü
+
+**Proje:** Mobil Depo ve Stok Takip Sistemi  
+**Ders:** CENG 409 – System Analysis and Design
+
+Bu günlük, geliştirme sürecinde yapay zekâ desteğiyle yürütülen anlamlı çalışma oturumlarını ve önerilerin nasıl doğrulandığını özetler. Yapay zekâ önerileri doğrudan doğru kabul edilmemiş; kod incelemesi, otomatik testler ve canlı uygulama kontrolleriyle değerlendirilmiştir.
+
+| No | İstek / problem özeti | Yapay zekâ önerisi | Karar | Doğrulama |
+|---|---|---|---|---|
+| AI-01 | Ders senaryosunun gereksinimlere ve kullanıcı rollerine ayrılması | Fonksiyonel/fonksiyonel olmayan gereksinimler, iş kuralları ve STAFF/MANAGER yetkileri tanımlansın | Kabul edildi; proje kapsamına göre düzenlendi | Gereksinim analizi ve uygulama rotaları karşılaştırıldı |
+| AI-02 | PostgreSQL veri modelinin kurulması | Kullanıcı, ürün, depo, raf, stok, hareket, sayım ve bildirim tabloları; PK/FK ve bütünlük kısıtları | Kabul edildi; uygulama sorgularına göre alanlar netleştirildi | Şema PostgreSQL entegrasyon testinde oluşturuldu |
+| AI-03 | Stok çıkışı ve transfer sırasında stok tutarlılığı | İşlemler transaction içinde yürütülsün, çıkışta mevcut stok kontrol edilsin, transfer kaynak ve hedefi birlikte güncellesin | Kabul edildi | Entegrasyon testinde giriş, çıkış, yetersiz stok ve transfer akışı doğrulandı |
+| AI-04 | POST formlarının CSRF saldırılarına karşı korunması | Oturum bazlı rastgele token üretimi ve her POST isteğinde karşılaştırma | Kabul edildi | Token eksik/geçersiz testleri 400 yanıtını doğruladı |
+| AI-05 | Render canlı ortamında sayım ve operasyon sayfalarında 500 hatası | Render logundaki traceback incelendi; Psycopg bağlantı nesnesinde olmayan `fetchall` çağrısı yerine cursor kullanımı düzeltildi | Kabul edildi | Kullanıcı canlı ortamda sayım ve operasyon sayfalarının yeniden açıldığını bildirdi; entegrasyon testi eklendi |
+| AI-06 | Yeni bordo-krem tasarımdan sonra bazı sayfalarda 500 hatası | Ortak şablonun beklediği kullanıcı adı/rol değerlerinin tüm sayfa render'larında sağlanması | Kabul edildi | Ortak kullanıcı bağlamı eklendi; ikincil sayfa render regresyon testi yazıldı ve GitHub Actions başarılı oldu |
+| AI-07 | Mobil arayüzde sol menünün alt bağlantılarının görünmemesi | Sol menüye bağımsız dikey kaydırma davranışı eklenmesi | Kabul edildi | Kullanıcı canlı arayüzde menü öğelerini tekrar görüntülediğini kontrol etti |
+
+## Değerlendirme
+
+Yapay zekâ; gereksinimlerin yapılandırılması, veri modeli taslağı, hata ayıklama, güvenlik iyileştirmeleri, test senaryoları ve arayüz düzenlemelerinde yardımcı araç olarak kullanılmıştır. Nihai kararlar proje gereksinimleri ve test sonuçlarına göre verilmiştir.
+
+**Sınırlama:** Yapay zekâ tarafından üretilen kodun doğruluğu tek başına varsayılmamıştır. Özellikle veritabanı işlemleri otomatik entegrasyon testleriyle, canlı sayfalar ise gerçek tarayıcı üzerinden kontrol edilmiştir.
