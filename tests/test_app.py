@@ -62,7 +62,8 @@ def test_logout_clears_session(client):
     with client.session_transaction() as session:
         session["user_id"] = 7
         session["role"] = "STAFF"
-    response = client.post("/logout")
+        session["_csrf_token"] = "test-csrf"
+    response = client.post("/logout", data={"csrf_token": "test-csrf"})
     assert response.status_code == 302
     with client.session_transaction() as session:
         assert "user_id" not in session
@@ -72,3 +73,16 @@ def test_health_endpoint_reports_database_unavailable(client):
     response = client.get("/health")
     assert response.status_code == 503
     assert response.get_json()["status"] == "error"
+
+
+
+def test_post_without_csrf_token_is_rejected(client):
+    response = client.post("/logout")
+    assert response.status_code == 400
+
+
+def test_post_with_invalid_csrf_token_is_rejected(client):
+    with client.session_transaction() as session:
+        session["_csrf_token"] = "expected-token"
+    response = client.post("/logout", data={"csrf_token": "wrong-token"})
+    assert response.status_code == 400
