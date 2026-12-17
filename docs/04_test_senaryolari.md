@@ -32,6 +32,8 @@ Bu belge normal akışları, alternatif akışları ve hata durumlarını tanım
 | TS-23 | Veri bütünlüğü | Ürün/konumda pozitif stok var | Yönetici ürünü veya konumu pasife almaya çalışır | İşlem engellenir; stoklu kayıt aktif kalır | PostgreSQL entegrasyon testi |
 | TS-24 | Veri bütünlüğü | Boş konum mevcut | Yönetici boş konumu pasife alır | Konum pasif olur ve yeni işlem listelerinde sunulmaz | PostgreSQL entegrasyon testi |
 | TS-25 | Bildirim | Stok kritik seviyenin altına düşer | Stok çıkışı yap; ardından stok girişiyle eşiğin üstüne çıkar | Bildirim oluşturulur, yönetici panelinde görünür; eşik aşılınca okunmuş olarak kapatılır | PostgreSQL entegrasyon testi |
+| TS-26 | Hata | Sayım formu açık | Açıklama alanını boş bırakıp sayım kaydet | Sayım kaydı oluşturulmaz | PostgreSQL entegrasyon testi |
+| TS-27 | Hata | Hedef konum pasif | Bu konuma transfer yapmayı dene | Transfer reddedilir, kaynak stok değişmez | PostgreSQL entegrasyon testi |
 
 ## Otomatik test kapsamı
 
@@ -47,4 +49,4 @@ Bu belge normal akışları, alternatif akışları ve hata durumlarını tanım
 
 ## Kanıt ve sonuç notu
 
-Test kodunda 15 birim testi ve 12 PostgreSQL entegrasyon testi bulunmaktadır. Önceki CI çalıştırmaları başarılıdır. Son eklenen idempotency, karantina, kritik seviye, personel geçmişi, pasife alma ve bildirim testleri GitHub Actions üzerinde doğrulanacaktır. Fiziksel ağ kesintisi tarayıcıda ayrıca denenmelidir. GitHub Actions otomatik testleri, ilgili commit'lerin CI sonuçlarında görülebilir. Canlı demo kontrollerinde yönetici girişi, stok girişi/çıkışı, transfer, sayım kaydı ve hareket geçmişi ekranları kullanıcı tarafından kontrol edilmiştir. Her senaryo için yeni canlı test yapılmadıysa sonuç "başarılı" olarak işaretlenmemelidir.
+Test kodunda 15 birim testi ve 14 PostgreSQL entegrasyon testi bulunmaktadır. Önceki CI çalıştırmaları başarılıdır. Son eklenen idempotency, karantina, kritik seviye, personel geçmişi, pasife alma, bildirim, zorunlu açıklama ve aktif hedef konum testleri GitHub Actions üzerinde doğrulanacaktır. Fiziksel ağ kesintisi tarayıcıda ayrıca denenmelidir. GitHub Actions otomatik testleri, ilgili commit'lerin CI sonuçlarında görülebilir. Canlı demo kontrollerinde yönetici girişi, stok girişi/çıkışı, transfer, sayım kaydı ve hareket geçmişi ekranları kullanıcı tarafından kontrol edilmiştir. Her senaryo için yeni canlı test yapılmadıysa sonuç "başarılı" olarak işaretlenmemelidir.
