@@ -1,4 +1,5 @@
 import os
+import uuid
 from pathlib import Path
 from decimal import Decimal
 
@@ -61,6 +62,7 @@ def db_client():
 
 
 def post_data(client, path, **data):
+    data.setdefault("request_key", str(uuid.uuid4()))
     return client.post(path, data={"csrf_token": "integration-csrf", **data})
 
 
@@ -189,3 +191,86 @@ def test_staff_cannot_create_products_or_locations(db_client):
     response = post_data(client, "/locations", action="create_warehouse",
                          warehouse_code="FORBIDDEN", warehouse_name="Forbidden")
     assert response.status_code == 403
+
+
+
+def test_duplicate_stock_operation_is_applied_only_once(db_client):
+    client, product_id, locations = db_client
+    source = locations[0]
+    key = str(uuid.uuid4())
+    payload = {
+        "transaction_type": "IN",
+        "product_id": str(product_id),
+        "location_id": str(source),
+        "quantity": "2",
+        "notes": "Idempotency test",
+        "request_key": key,
+    }
+    first = post_data(client, "/operations", **payload)
+    second = post_data(client, "/operations", **payload)
+    assert first.status_code == 302
+    assert second.status_code == 302
+    assert get_quantities(product_id, locations)[source] == Decimal("12.00")
+    with psycopg.connect(DATABASE_URL) as conn:
+        count = conn.execute(
+            "SELECT COUNT(*) FROM stock_transactions WHERE request_key = %s",
+            (key,),
+        ).fetchone()[0]
+    assert count == 1
+
+
+def test_damaged_intake_requires_quarantine_location_and_description(db_client):
+    client, product_id, locations = db_client
+    source = locations[0]
+    with psycopg.connect(DATABASE_URL) as conn:
+        conn.execute(
+            "UPDATE locations SET location_code = 'KARANTINA-A' WHERE location_id = %s",
+            (source,),
+        )
+    response = post_data(
+        client, "/operations", transaction_type="DAMAGED_IN",
+        product_id=str(product_id), location_id=str(source),
+        quantity="1.5", notes="Ambalaj hasarlı",
+    )
+    assert response.status_code == 302
+    assert get_quantities(product_id, locations)[source] == Decimal("11.50")
+    with psycopg.connect(DATABASE_URL) as conn:
+        description = conn.execute(
+            "SELECT description FROM stock_transactions ORDER BY transaction_id DESC LIMIT 1"
+        ).fetchone()[0]
+    assert "KARANTİNA" in description
+
+
+def test_manager_can_update_critical_level(db_client):
+    client, product_id, locations = db_client
+    response = post_data(
+        client, "/stock/critical-level", product_id=str(product_id),
+        location_id=str(locations[0]), critical_level="4.5",
+    )
+    assert response.status_code == 302
+    with psycopg.connect(DATABASE_URL) as conn:
+        level = conn.execute(
+            "SELECT critical_level FROM stock WHERE product_id=%s AND location_id=%s",
+            (product_id, locations[0]),
+        ).fetchone()[0]
+    assert level == Decimal("4.50")
+
+
+def test_staff_sees_only_own_transaction_history(db_client):
+    client, product_id, locations = db_client
+    with psycopg.connect(DATABASE_URL) as conn:
+        staff_id = conn.execute("""
+            INSERT INTO users (full_name, email, password_hash, role)
+            VALUES ('Integration Staff', 'staff@test.local', 'not-used', 'STAFF')
+            RETURNING user_id
+        """).fetchone()[0]
+    post_data(client, "/operations", transaction_type="IN",
+              product_id=str(product_id), location_id=str(locations[0]),
+              quantity="1", notes="Manager transaction")
+    with client.session_transaction() as session:
+        session["user_id"] = staff_id
+        session["role"] = "STAFF"
+        session["full_name"] = "Integration Staff"
+    response = client.get("/transactions")
+    assert response.status_code == 200
+    assert b"Manager transaction" not in response.data
