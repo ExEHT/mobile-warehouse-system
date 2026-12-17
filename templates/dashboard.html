@@ -15,51 +15,9 @@
             <span>DepoTakip</span>
         </div>
 
-        <nav class="sidebar-nav">
-            <a href="{{ url_for('dashboard') }}" class="nav-link active">
-                <span>▦</span> Genel Bakış
-            </a>
-            <a href="{{ url_for('products') }}" class="nav-link">
-                <span>▤</span> Ürünler
-            </a>
-            <a href="{{ url_for('stock') }}" class="nav-link">
-                <span>▣</span> Stok Durumu
-            </a>
-            <a href="{{ url_for('transactions') }}" class="nav-link">
-                <span>↔</span> Stok Hareketleri
-            </a>
-            <a href="{{ url_for('operations') }}" class="nav-link">
-                <span>＋</span> Stok Giriş / Çıkış
-            </a>
-            <a href="{{ url_for('transfer') }}" class="nav-link">
-                <span>⇄</span> Depo Transferi
-            </a>
-            <a href="{{ url_for('counts') }}" class="nav-link">
-                <span>✓</span> Stok Sayımı
-            </a>
-            <a href="{{ url_for('locations') }}" class="nav-link">
-                <span>⌂</span> Depo / Raflar
-            </a>
+        {% set active_page = 'dashboard' %}
+        {% include '_sidebar.html' %}
 
-            {% if role == 'MANAGER' %}
-            <div class="nav-section-title">YÖNETİM</div>
-            <a href="{{ url_for('users') }}" class="nav-link">
-                <span>♙</span> Kullanıcı Yönetimi
-            </a>
-            <a href="{{ url_for('reports') }}" class="nav-link">
-                <span>▥</span> Raporlar
-            </a>
-            {% endif %}
-        </nav>
-
-        <div class="sidebar-bottom">
-            <form method="POST" action="{{ url_for('logout') }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="nav-link logout-link">
-                    <span>↪</span> Oturumu Kapat
-                </button>
-            </form>
-        </div>
     </aside>
 
     <main class="main-content">
