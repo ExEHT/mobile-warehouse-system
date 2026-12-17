@@ -9,7 +9,7 @@ from functools import wraps
 import psycopg
 from psycopg.rows import dict_row
 from dotenv import load_dotenv
-from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 load_dotenv()
@@ -945,3 +945,53 @@ if __name__ == "__main__":
 
 # Register optional batch, warehouse-scoped access and transfer receipt routes.
 import optional_features  # noqa: E402,F401
+
+
+@app.route("/api/offline-snapshot")
+@login_required
+def offline_snapshot():
+    if "_csrf_token" not in session:
+        session["_csrf_token"] = secrets.token_urlsafe(32)
+    user_id = int(session["user_id"])
+    role = session.get("role", "STAFF")
+    scope_user = None if role == "MANAGER" else user_id
+    with get_db_connection() as conn:
+        products = conn.execute("""
+            SELECT product_id, product_code, product_name, unit, barcode
+            FROM products WHERE is_active=TRUE ORDER BY product_name
+        """).fetchall()
+        locations = conn.execute("""
+            SELECT l.location_id, l.location_code, l.description, l.warehouse_id,
+                   w.warehouse_name
+            FROM locations l JOIN warehouses w ON w.warehouse_id=l.warehouse_id
+            WHERE l.is_active=TRUE AND w.is_active=TRUE
+              AND (%s::bigint IS NULL OR EXISTS (
+                SELECT 1 FROM user_warehouses uw
+                WHERE uw.user_id=%s AND uw.warehouse_id=w.warehouse_id
+              ))
+            ORDER BY w.warehouse_name,l.location_code
+        """, (scope_user, scope_user)).fetchall()
+        stock_rows = conn.execute("""
+            SELECT s.product_id,s.location_id,s.quantity,s.critical_level,
+                   p.product_code,p.product_name,p.unit,l.location_code,w.warehouse_name
+            FROM stock s JOIN products p ON p.product_id=s.product_id
+            JOIN locations l ON l.location_id=s.location_id
+            JOIN warehouses w ON w.warehouse_id=l.warehouse_id
+            WHERE l.is_active=TRUE AND w.is_active=TRUE
+              AND (%s::bigint IS NULL OR EXISTS (
+                SELECT 1 FROM user_warehouses uw
+                WHERE uw.user_id=%s AND uw.warehouse_id=w.warehouse_id
+              ))
+            ORDER BY p.product_name,w.warehouse_name,l.location_code
+        """, (scope_user, scope_user)).fetchall()
+    return jsonify({
+        "user_id": user_id,
+        "full_name": session.get("full_name", "Kullanıcı"),
+        "role": role,
+        "csrf_token": session["_csrf_token"],
+        "captured_at": date.today().isoformat(),
+        "products": [dict(row) for row in products],
+        "locations": [dict(row) for row in locations],
+        "stock": [{**dict(row), "quantity": str(row["quantity"]),
+                   "critical_level": str(row["critical_level"])} for row in stock_rows],
+    })
