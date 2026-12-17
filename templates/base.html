@@ -21,6 +21,7 @@
                 <div class="header-user">
                     <span>{{ session.get('user_name', 'Kullanıcı') }}</span>
                     <form method="POST" action="{{ url_for('logout') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-secondary">
                             Çıkış Yap
                         </button>
