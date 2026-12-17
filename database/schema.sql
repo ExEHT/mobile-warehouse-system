@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS products (
     product_name VARCHAR(150) NOT NULL,
     unit VARCHAR(20) NOT NULL,
     description TEXT,
+    barcode VARCHAR(100) UNIQUE,
+    shelf_life_days INTEGER,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -127,6 +129,69 @@ CREATE TABLE IF NOT EXISTS notifications (
     is_read BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+
+CREATE TABLE IF NOT EXISTS product_batches (
+    batch_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    product_id BIGINT NOT NULL REFERENCES products(product_id) ON DELETE RESTRICT,
+    location_id BIGINT NOT NULL REFERENCES locations(location_id) ON DELETE RESTRICT,
+    batch_code VARCHAR(100) NOT NULL,
+    expiry_date DATE,
+    quantity NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK(quantity >= 0),
+    request_key UUID NOT NULL DEFAULT gen_random_uuid() UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(product_id, location_id, batch_code)
+);
+
+CREATE TABLE IF NOT EXISTS product_unit_conversions (
+    conversion_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    product_id BIGINT NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
+    unit_code VARCHAR(20) NOT NULL,
+    factor_to_base NUMERIC(14,4) NOT NULL CHECK(factor_to_base > 0),
+    UNIQUE(product_id, unit_code)
+);
+
+CREATE TABLE IF NOT EXISTS user_warehouses (
+    user_id BIGINT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    warehouse_id BIGINT NOT NULL REFERENCES warehouses(warehouse_id) ON DELETE CASCADE,
+    assigned_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY(user_id, warehouse_id)
+);
+
+CREATE TABLE IF NOT EXISTS transfer_requests (
+    transfer_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    transaction_id BIGINT UNIQUE REFERENCES stock_transactions(transaction_id) ON DELETE RESTRICT,
+    product_id BIGINT NOT NULL REFERENCES products(product_id) ON DELETE RESTRICT,
+    source_location_id BIGINT NOT NULL REFERENCES locations(location_id) ON DELETE RESTRICT,
+    destination_location_id BIGINT NOT NULL REFERENCES locations(location_id) ON DELETE RESTRICT,
+    quantity NUMERIC(12,2) NOT NULL CHECK(quantity > 0),
+    requested_by BIGINT NOT NULL REFERENCES users(user_id) ON DELETE RESTRICT,
+    received_by BIGINT REFERENCES users(user_id) ON DELETE RESTRICT,
+    status VARCHAR(20) NOT NULL DEFAULT 'IN_TRANSIT'
+      CHECK(status IN ('IN_TRANSIT','RECEIVED','CANCELLED')),
+    notes TEXT,
+    request_key UUID NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    received_at TIMESTAMPTZ,
+    CHECK(source_location_id <> destination_location_id)
+);
+
+CREATE TABLE IF NOT EXISTS transfer_batch_allocations (
+    allocation_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    transfer_id BIGINT NOT NULL REFERENCES transfer_requests(transfer_id) ON DELETE CASCADE,
+    batch_code VARCHAR(100) NOT NULL,
+    expiry_date DATE,
+    quantity NUMERIC(12,2) NOT NULL CHECK(quantity > 0)
+);
+
+CREATE INDEX IF NOT EXISTS idx_batches_expiry
+    ON product_batches(product_id, location_id, expiry_date) WHERE quantity > 0;
+CREATE INDEX IF NOT EXISTS idx_transfer_requests_status
+    ON transfer_requests(status, created_at DESC);
+
+INSERT INTO product_unit_conversions(product_id,unit_code,factor_to_base)
+SELECT product_id, unit, 1 FROM products
+ON CONFLICT(product_id,unit_code) DO NOTHING;
 
 -- Performance indexes
 CREATE INDEX IF NOT EXISTS idx_products_name
