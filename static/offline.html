@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#76283d"><link rel="manifest" href="/static/manifest.webmanifest"><link rel="stylesheet" href="/static/css/style.css"><title>DepoTakip - Çevrimdışı</title>
+<style>
+.offline-wrap{max-width:1100px;margin:auto;padding:20px}.offline-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.offline-card{background:#fffdf8;border:1px solid #ddd4ca;border-radius:14px;padding:18px;margin:16px 0}.offline-card input,.offline-card select,.offline-card textarea{width:100%;padding:11px;border:1px solid #cfc4b9;border-radius:8px;margin:6px 0 12px}.offline-card button{margin:4px}.offline-table{width:100%;border-collapse:collapse}.offline-table th,.offline-table td{text-align:left;padding:9px;border-bottom:1px solid #e8e0d8}.offline-table-wrap{overflow:auto}#offline-info{padding:12px;border-radius:8px;background:#f4f0e8;margin:12px 0}#offline-info[data-state=error]{background:#fff0ed;color:#8b2635}
+</style></head><body class="dashboard-page"><main class="offline-wrap">
+<header><h1>DepoTakip</h1><p>Yerel cihaz çalışma alanı</p><a class="btn" href="/">Çevrimiçi uygulamayı aç</a></header>
+<p id="offline-info" role="status">Cihaz verileri kontrol ediliyor…</p>
+<div class="offline-grid"><section class="offline-card"><h2>Çevrimdışı stok işlemi</h2><form id="offline-form">
+<label>İşlem türü</label><select name="kind"><option value="IN">Stok girişi</option><option value="OUT">Stok çıkışı</option><option value="TRANSFER">Transfer isteği</option><option value="COUNT">Fiziksel sayım</option></select>
+<label>Ürün</label><select id="offline-product" name="product_id" required></select>
+<label>Kaynak / işlem konumu</label><select id="offline-location" name="location_id" required></select>
+<label>Transfer hedefi</label><select id="offline-target" name="target_location_id"></select>
+<label>Miktar</label><input name="quantity" type="number" min="0.01" step="0.01" required>
+<label>Parti kodu (girişte isteğe bağlı)</label><input name="batch_code" maxlength="100">
+<label>Son kullanma tarihi</label><input name="expiry_date" type="date">
+<label>Açıklama</label><textarea name="notes" rows="2"></textarea><button class="btn btn-primary" type="submit">Cihaza kaydet</button></form>
+<p><small>Bu işlem önce cihazda bekler; sunucu kabul etmeden ortak stok değişmez.</small></p></section>
+<section class="offline-card"><h2>Senkronizasyon</h2><p>Bekleyen işlem: <strong id="queue-count">0</strong></p><button class="btn" id="refresh-offline-data" type="button">Stok kopyasını yenile</button><button class="btn btn-primary" id="sync-offline-data" type="button">İnternet geldi · Eşitle</button><p><small>İnternet yokken diğer cihazlarda yapılan işlemler görünmez. Stok yetersizliği veya yetki hatası olan kayıtlar kuyrukta korunur.</small></p></section></div>
+<section class="offline-card"><h2>Son indirilen stok görüntüsü</h2><div class="offline-table-wrap"><table class="offline-table"><thead><tr><th>Ürün</th><th>Konum</th><th>Miktar</th><th>Durum</th></tr></thead><tbody id="offline-stock"></tbody></table></div></section>
+<section class="offline-card"><h2>Bekleyen işlemler</h2><div class="offline-table-wrap"><table class="offline-table"><thead><tr><th>İşlem</th><th>Zaman</th><th>Durum</th></tr></thead><tbody id="offline-queue"></tbody></table></div></section>
+</main><script src="/static/offline.js" defer></script></body></html>
