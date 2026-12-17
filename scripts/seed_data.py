@@ -27,6 +27,7 @@ LOCATIONS = [
     ("DEP-001", "RAF-A01", "A Rafı"),
     ("DEP-001", "RAF-B01", "B Rafı"),
     ("DEP-002", "RAF-C01", "C Rafı"),
+    ("DEP-001", "KARANTINA", "Hasarlı ürünler için karantina alanı"),
 ]
 
 INITIAL_STOCK = [
