@@ -102,6 +102,15 @@ pytest -q tests/test_db_integration.py
 
 The integration test creates and truncates project tables. Never point it at a production database.
 
+## Project documentation
+
+- [Requirements analysis](docs/01_gereksinim_analiz.md)
+- [Database design](docs/02_veritabani_tasarimi.md)
+- [System diagrams](docs/03_sistem_diyagramlari.md)
+- [Test scenarios and expected results](docs/04_test_senaryolari.md)
+- [AI-assisted development log](docs/05_yapay_zeka_gelistirme_gunlugu.md)
+- [Live deployment guide](docs/06_canli_yayin_rehberi.md)
+
 ## Deployment
 
 A Render Blueprint is included in `render.yaml`. It deploys the Flask app as a free web service. Configure `DATABASE_URL` with a PostgreSQL connection string from Neon and set a strong `SECRET_KEY` in the Render dashboard.
