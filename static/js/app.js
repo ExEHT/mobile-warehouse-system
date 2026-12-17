@@ -3,6 +3,7 @@
 document.addEventListener("DOMContentLoaded", () => {
     initializeFormValidation();
     initializeConfirmations();
+    initializeSubmitProtection();
     initializeAlerts();
     initializeMobileNavigation();
     initializeConnectionStatus();
@@ -26,12 +27,14 @@ function initializeFormValidation() {
 
     quantityInputs.forEach((input) => {
         input.addEventListener("input", () => {
-            const minimum = input.name === "counted_quantity" ? 0 : 1;
+            const minimum = input.name === "counted_quantity" ? 0 : 0.01;
             const value = Number(input.value);
+            const validPrecision = Number.isFinite(value) &&
+                Math.abs(value * 100 - Math.round(value * 100)) < 1e-8;
 
-            if (input.value !== "" && (!Number.isInteger(value) || value < minimum)) {
+            if (input.value !== "" && (!validPrecision || value < minimum)) {
                 input.setCustomValidity(
-                    `Lütfen ${minimum} veya daha büyük bir tam sayı girin.`
+                    `Lütfen en az ${minimum} ve en fazla iki ondalık basamak içeren bir miktar girin.`
                 );
             } else {
                 input.setCustomValidity("");
@@ -47,6 +50,28 @@ function initializeConfirmations() {
         form.addEventListener("submit", (event) => {
             const message = form.dataset.confirm || "Bu işlemi gerçekleştirmek istiyor musunuz?";
             if (!window.confirm(message)) event.preventDefault();
+        });
+    });
+}
+
+function initializeSubmitProtection() {
+    document.querySelectorAll('form[method="post" i]').forEach((form) => {
+        form.addEventListener("submit", (event) => {
+            if (event.defaultPrevented || navigator.onLine === false) return;
+
+            const submitButtons = form.querySelectorAll(
+                'button[type="submit"], input[type="submit"]'
+            );
+            submitButtons.forEach((button) => {
+                button.disabled = true;
+                if (button.tagName === "BUTTON") {
+                    button.dataset.originalText = button.textContent;
+                    button.textContent = "İşleniyor...";
+                } else {
+                    button.dataset.originalValue = button.value;
+                    button.value = "İşleniyor...";
+                }
+            });
         });
     });
 }
@@ -78,11 +103,6 @@ function initializeConnectionStatus() {
         status.textContent = message;
         status.className = `connection-status is-${state}`;
         status.hidden = false;
-    };
-
-    const hideStatus = () => {
-        status.hidden = true;
-        status.textContent = "";
     };
 
     const handleOffline = () => {
