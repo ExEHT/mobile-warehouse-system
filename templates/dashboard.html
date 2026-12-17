@@ -34,15 +34,15 @@
             <a href="{{ url_for('transfer') }}" class="nav-link">
                 <span>⇄</span> Depo Transferi
             </a>
+            <a href="{{ url_for('counts') }}" class="nav-link">
+                <span>✓</span> Stok Sayımı
+            </a>
             <a href="{{ url_for('locations') }}" class="nav-link">
                 <span>⌂</span> Depo / Raflar
             </a>
 
             {% if role == 'MANAGER' %}
             <div class="nav-section-title">YÖNETİM</div>
-            <a href="{{ url_for('counts') }}" class="nav-link">
-                <span>✓</span> Stok Sayımı
-            </a>
             <a href="{{ url_for('users') }}" class="nav-link">
                 <span>♙</span> Kullanıcı Yönetimi
             </a>
