@@ -296,3 +296,38 @@ def test_duplicate_count_submission_is_saved_once(db_client):
             (key,),
         ).fetchone()[0]
     assert count == 1
+
+
+
+def test_products_and_locations_cannot_be_deactivated_with_stock(db_client):
+    client, product_id, locations = db_client
+    product_response = post_data(
+        client, "/products", action="toggle_status", product_id=str(product_id)
+    )
+    location_response = post_data(
+        client, "/locations", action="toggle_location", location_id=str(locations[0])
+    )
+    assert product_response.status_code == 302
+    assert location_response.status_code == 302
+    with psycopg.connect(DATABASE_URL) as conn:
+        product_active = conn.execute(
+            "SELECT is_active FROM products WHERE product_id=%s", (product_id,)
+        ).fetchone()[0]
+        location_active = conn.execute(
+            "SELECT is_active FROM locations WHERE location_id=%s", (locations[0],)
+        ).fetchone()[0]
+    assert product_active is True
+    assert location_active is True
+
+
+def test_manager_can_deactivate_empty_location(db_client):
+    client, _product_id, locations = db_client
+    response = post_data(
+        client, "/locations", action="toggle_location", location_id=str(locations[1])
+    )
+    assert response.status_code == 302
+    with psycopg.connect(DATABASE_URL) as conn:
+        active = conn.execute(
+            "SELECT is_active FROM locations WHERE location_id=%s", (locations[1],)
+        ).fetchone()[0]
+    assert active is False
