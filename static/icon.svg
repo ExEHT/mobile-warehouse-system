@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="104" fill="#76283d"/>
+<path d="M92 174 256 88l164 86v164l-164 86-164-86z" fill="#f4f0e8"/>
+<path d="M256 88v336M92 174l164 88 164-88M92 338l164-76 164 76" fill="none" stroke="#76283d" stroke-width="18" stroke-linejoin="round"/>
+<text x="256" y="294" text-anchor="middle" font-family="Arial,sans-serif" font-size="92" font-weight="800" fill="#76283d">D</text>
+</svg>
