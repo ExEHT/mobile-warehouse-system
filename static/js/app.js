@@ -1,4 +1,3 @@
-
 "use strict";
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -6,6 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
     initializeConfirmations();
     initializeAlerts();
     initializeMobileNavigation();
+    initializeConnectionStatus();
 });
 
 function initializeFormValidation() {
@@ -41,47 +41,75 @@ function initializeFormValidation() {
 }
 
 function initializeConfirmations() {
-    const confirmationForms = document.querySelectorAll(
-        "form[data-confirm]"
-    );
+    const confirmationForms = document.querySelectorAll("form[data-confirm]");
 
     confirmationForms.forEach((form) => {
         form.addEventListener("submit", (event) => {
             const message = form.dataset.confirm || "Bu işlemi gerçekleştirmek istiyor musunuz?";
-
-            if (!window.confirm(message)) {
-                event.preventDefault();
-            }
+            if (!window.confirm(message)) event.preventDefault();
         });
     });
 }
 
 function initializeAlerts() {
-    const alerts = document.querySelectorAll(".alert");
-
-    alerts.forEach((alert) => {
+    document.querySelectorAll(".alert").forEach((alert) => {
         const closeButton = alert.querySelector("[data-alert-close]");
-
-        if (closeButton) {
-            closeButton.addEventListener("click", () => {
-                alert.remove();
-            });
-        }
+        if (closeButton) closeButton.addEventListener("click", () => alert.remove());
     });
 }
 
 function initializeMobileNavigation() {
     const toggle = document.querySelector("[data-nav-toggle]");
     const navigation = document.querySelector(".app-nav");
-
-    if (!toggle || !navigation) {
-        return;
-    }
+    if (!toggle || !navigation) return;
 
     toggle.addEventListener("click", () => {
         const isExpanded = toggle.getAttribute("aria-expanded") === "true";
-
         toggle.setAttribute("aria-expanded", String(!isExpanded));
         navigation.classList.toggle("is-open", !isExpanded);
     });
+}
+
+function initializeConnectionStatus() {
+    const status = document.getElementById("connection-status");
+    if (!status) return;
+
+    const showStatus = (message, state) => {
+        status.textContent = message;
+        status.className = `connection-status is-${state}`;
+        status.hidden = false;
+    };
+
+    const hideStatus = () => {
+        status.hidden = true;
+        status.textContent = "";
+    };
+
+    const handleOffline = () => {
+        showStatus(
+            "İnternet bağlantısı kesildi. Stok işlemleri sunucuya kaydedilemez. Bağlantı gelene kadar işlem göndermeyin.",
+            "offline"
+        );
+    };
+
+    const handleOnline = () => {
+        showStatus(
+            "Bağlantı yeniden kuruldu. Kesinti sırasında gönderdiğiniz son işlemin kaydedilip kaydedilmediğini Stok Hareketleri bölümünden kontrol edin. Sistem işlemi otomatik tekrarlamaz.",
+            "reconnected"
+        );
+    };
+
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("online", handleOnline);
+
+    document.querySelectorAll('form[method="post" i]').forEach((form) => {
+        form.addEventListener("submit", (event) => {
+            if (navigator.onLine === false) {
+                event.preventDefault();
+                handleOffline();
+            }
+        });
+    });
+
+    if (navigator.onLine === false) handleOffline();
 }
