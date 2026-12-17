@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stok Sayımı | Mobil Depo Sistemi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <main class="container">
+        <header class="page-header">
+            <div>
+                <h1>Stok Sayımı</h1>
+                <p>Fiziksel stok miktarlarını sistem kayıtlarıyla karşılaştırın.</p>
+            </div>
+            <a href="{{ url_for('dashboard') }}">← Ana Sayfa</a>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h2>Yeni Sayım Kaydı</h2>
+
+            <form method="POST" action="{{ url_for('counts') }}">
+                <div class="form-group">
+                    <label for="product_id">Ürün</label>
+                    <select id="product_id" name="product_id" required>
+                        <option value="">Ürün seçin</option>
+                        {% for product in products %}
+                            <option value="{{ product.id }}">
+                                {{ product.code }} - {{ product.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="location_id">Depo / Raf Konumu</label>
+                    <select id="location_id" name="location_id" required>
+                        <option value="">Konum seçin</option>
+                        {% for location in locations %}
+                            <option value="{{ location.id }}">
+                                {{ location.warehouse_name }} - {{ location.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="counted_quantity">Fiziksel Sayım Miktarı</label>
+                    <input
+                        type="number"
+                        id="counted_quantity"
+                        name="counted_quantity"
+                        min="0"
+                        step="1"
+                        required
+                        placeholder="Sayım sonucunu girin">
+                </div>
+
+                <div class="form-group">
+                    <label for="notes">Sayım Açıklaması</label>
+                    <textarea
+                        id="notes"
+                        name="notes"
+                        rows="3"
+                        maxlength="500"
+                        placeholder="Sayım hakkında açıklama (isteğe bağlı)"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Sayım Kaydı Oluştur
+                </button>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Sayım Kayıtları</h2>
+
+            {% if counts %}
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Ürün</th>
+                                <th>Konum</th>
+                                <th>Sistem Miktarı</th>
+                                <th>Sayım Miktarı</th>
+                                <th>Fark</th>
+                                <th>Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in counts %}
+                                <tr>
+                                    <td>{{ item.product_name }}</td>
+                                    <td>{{ item.location_name }}</td>
+                                    <td>{{ item.system_quantity }}</td>
+                                    <td>{{ item.counted_quantity }}</td>
+                                    <td>{{ item.difference }}</td>
+                                    <td>{{ item.status }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p>Henüz sayım kaydı bulunmuyor.</p>
+            {% endif %}
+        </section>
+
+        {% if role == 'MANAGER' %}
+            <section class="card">
+                <h2>Yönetici İşlemleri</h2>
+                <p>Bekleyen sayım kayıtlarını inceleyerek onaylayabilir veya reddedebilirsiniz.</p>
+
+                <div class="alert alert-info">
+                    Sayım farklarının stoklara uygulanması yalnızca yönetici onayıyla yapılmalıdır.
+                </div>
+
+                {% if pending_counts %}
+                    {% for item in pending_counts %}
+                        <div class="count-item">
+                            <p>
+                                <strong>{{ item.product_name }}</strong> —
+                                {{ item.location_name }}
+                            </p>
+                            <p>
+                                Sistem: {{ item.system_quantity }} |
+                                Sayılan: {{ item.counted_quantity }} |
+                                Fark: {{ item.difference }}
+                            </p>
+
+                            <form method="POST"
+                                  action="{{ url_for('approve_count', count_id=item.id) }}">
+                                <button type="submit" class="btn btn-primary">
+                                    Sayımı Onayla
+                                </button>
+                            </form>
+
+                            <form method="POST"
+                                  action="{{ url_for('reject_count', count_id=item.id) }}">
+                                <button type="submit" class="btn btn-secondary">
+                                    Sayımı Reddet
+                                </button>
+                            </form>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p>Onay bekleyen sayım bulunmuyor.</p>
+                {% endif %}
+            </section>
+        {% endif %}
+    </main>
+</body>
+</html>
