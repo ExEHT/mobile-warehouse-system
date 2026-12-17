@@ -68,7 +68,17 @@
                         <td style="padding:13px;">{{ item.warehouse_name }}</td>
                         <td style="padding:13px;">{{ item.location_code }}</td>
                         <td style="padding:13px;">{{ item.quantity }} {{ item.unit }}</td>
-                        <td style="padding:13px;">{{ item.critical_level }}</td>
+                        <td style="padding:13px;">
+                            {% if role == 'MANAGER' %}
+                            <form method="POST" action="{{ url_for('update_critical_level') }}" style="display:flex;gap:6px;min-width:150px;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="product_id" value="{{ item.product_id }}">
+                                <input type="hidden" name="location_id" value="{{ item.location_id }}">
+                                <input type="number" name="critical_level" min="0" step="0.01" value="{{ item.critical_level }}" required style="width:85px;">
+                                <button class="btn btn-primary" type="submit">Kaydet</button>
+                            </form>
+                            {% else %}{{ item.critical_level }}{% endif %}
+                        </td>
                         <td style="padding:13px;">
                             {% if item.critical_level > 0 and item.quantity <= item.critical_level %}
                                 <span style="color:#b91c1c;font-weight:bold;">Kritik Stok</span>
