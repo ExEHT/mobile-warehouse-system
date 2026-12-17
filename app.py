@@ -621,6 +621,42 @@ def process_count_decision(count_id, approve):
                     UPDATE stock SET quantity = %s, updated_at = CURRENT_TIMESTAMP
                     WHERE stock_id = %s
                 """, (count["counted_quantity"], stock_row["stock_id"]))
+                batch_total = conn.execute("""
+                    SELECT COALESCE(SUM(quantity),0) AS total FROM product_batches
+                    WHERE product_id=%s AND location_id=%s
+                """, (count["product_id"],count["location_id"])).fetchone()["total"]
+                if batch_total < stock_row["quantity"]:
+                    conn.execute("""
+                        INSERT INTO product_batches(product_id,location_id,batch_code,quantity)
+                        VALUES(%s,%s,%s,%s)
+                        ON CONFLICT(product_id,location_id,batch_code)
+                        DO UPDATE SET quantity=product_batches.quantity+EXCLUDED.quantity
+                    """, (count["product_id"],count["location_id"],
+                          f"LEGACY-{count['product_id']}-{count['location_id']}",
+                          stock_row["quantity"]-batch_total))
+                if difference > 0:
+                    conn.execute("""
+                        INSERT INTO product_batches(product_id,location_id,batch_code,quantity)
+                        VALUES(%s,%s,%s,%s)
+                        ON CONFLICT(product_id,location_id,batch_code)
+                        DO UPDATE SET quantity=product_batches.quantity+EXCLUDED.quantity
+                    """, (count["product_id"],count["location_id"],
+                          f"COUNT-ADJUST-{count_id}",difference))
+                elif difference < 0:
+                    remaining_to_remove = abs(difference)
+                    batches_to_adjust = conn.execute("""
+                        SELECT batch_id,quantity FROM product_batches
+                        WHERE product_id=%s AND location_id=%s AND quantity>0
+                        ORDER BY expiry_date NULLS FIRST,created_at,batch_id FOR UPDATE
+                    """, (count["product_id"],count["location_id"])).fetchall()
+                    for batch in batches_to_adjust:
+                        take = min(remaining_to_remove,batch["quantity"])
+                        if take:
+                            conn.execute("UPDATE product_batches SET quantity=quantity-%s WHERE batch_id=%s",
+                                         (take,batch["batch_id"]))
+                            remaining_to_remove -= take
+                        if remaining_to_remove == 0:
+                            break
                 refresh_critical_notification(conn, count["product_id"], count["location_id"])
                 if difference > 0:
                     t_type, source, destination, amount = "IN", None, count["location_id"], difference
