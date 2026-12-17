@@ -1,0 +1,10 @@
+{
+  "name": "Mobil Depo ve Stok Takip Sistemi",
+  "short_name": "DepoTakip",
+  "lang": "tr",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f0e8",
+  "theme_color": "#76283d",
+  "icons": []
+}
