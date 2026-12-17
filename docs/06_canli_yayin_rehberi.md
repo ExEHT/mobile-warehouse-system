@@ -7,6 +7,8 @@ Bu rehber, ders demosu için ücretsiz katmanlarla yayın yapmayı anlatır. Üc
 - **Render Free Web Service:** Flask uygulamasını yayınlar. 15 dakika trafik olmazsa uykuya geçebilir; ilk açılış yaklaşık bir dakika sürebilir.
 - **Neon Free PostgreSQL:** Kalıcı PostgreSQL veritabanı sağlar. Ücretsiz planda kaynaklar boşta kalınca ölçek sıfıra iner.
 
+Uygulama Render ve Neon üzerinde barındırıldığı için kullanıcının kendi bilgisayarının açık kalması gerekmez. Bilgisayar kapalı olsa bile uygulama başka cihazlardan erişilebilir. Render ücretsiz web servisi 15 dakika hareketsizlikten sonra uykuya geçebilir; bu durum kullanıcının bilgisayarından bağımsızdır.
+
 Render'ın ücretsiz PostgreSQL veritabanını kullanmayın: ücretsiz veritabanı 30 gün sonra sona erer. Neon bağlantı adresini Render'a gizli ortam değişkeni olarak ekleyin.
 
 ## 1. Neon veritabanı
