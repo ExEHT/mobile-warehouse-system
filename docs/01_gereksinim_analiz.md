@@ -11,7 +11,7 @@
 
 Bu projenin amacı, depo operasyonlarının dijital ortamda yönetilmesini sağlayan, stok hareketlerini kayıt altına alan ve ürün miktarlarının güncel olarak takip edilmesine yardımcı olan mobil uyumlu bir web uygulaması geliştirmektir.
 
-Sistem sayesinde depo personeli stok giriş, stok çıkış ve depo transfer işlemlerini gerçekleştirebilir. Depo yöneticisi ise stok seviyelerini, işlem geçmişini, kritik stok uyarılarını ve sayım farklılıklarını takip edebilir.
+Sistem sayesinde depo personeli stok giriş, stok çıkış ve depo transfer işlemlerini gerçekleştirebilir. Depo yöneticisi ise stok seviyelerini, tüm işlem geçmişini, kritik stok uyarılarını ve sayım farklılıklarını takip edebilir; konum bazında kritik stok eşiğini düzenleyebilir.
 
 ## 1.2. Mevcut Problemler
 
@@ -74,7 +74,7 @@ Geleneksel depo yönetiminde karşılaşılabilecek temel problemler şunlardır
 - Depolar ve raflar arasında transfer gerçekleştirebilir.
 - Kendi gerçekleştirdiği işlemleri görüntüleyebilir.
 
-Depo personeli stok düzeltmesi yapamaz ve ürün silemez.
+Depo personeli yalnızca kendi stok hareketlerini görüntüleyebilir; stok düzeltmesi yapamaz, kritik stok eşiğini değiştiremez ve ürün silemez.
 
 ### Depo Yöneticisi
 
@@ -132,7 +132,7 @@ Depo personeli stok düzeltmesi yapamaz ve ürün silemez.
 | BR-07 | Depo personeli stok sayımı farkını onaylayamaz. |
 | BR-08 | Stok düzeltme işlemini yalnızca depo yöneticisi yapabilir. |
 | BR-09 | Stok miktarı kritik seviyenin altına düştüğünde uyarı oluşturulmalıdır. |
-| BR-10 | Aynı işlem birden fazla kez kaydedilmemelidir. |
+| BR-10 | Aynı işlem birden fazla kez kaydedilmemelidir; benzersiz UUID request_key ile yinelenen istekler engellenmelidir. |
 | BR-11 | Zorunlu alanlar doldurulmadan stok işlemi tamamlanmamalıdır. |
 | BR-12 | Stok hareketleri geçmiş kayıtları korunacak şekilde tutulmalıdır. |
 
