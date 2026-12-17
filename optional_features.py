@@ -506,7 +506,7 @@ def enforce_staff_warehouse_scope():
                     conn, int(value), session["user_id"], session["role"]
                 ):
                     flash("Bu depo/raf için erişim yetkiniz bulunmuyor.", "error")
-                    return redirect(request.referrer or url_for("dashboard"))
+                    return redirect(url_for("dashboard"))
     except Exception:
         app.logger.exception("Warehouse access validation failed")
         return "Depo erişimi doğrulanamadı.", 503
