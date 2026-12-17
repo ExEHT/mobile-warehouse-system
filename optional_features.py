@@ -123,10 +123,16 @@ def advanced_features():
             ORDER BY w.warehouse_name,l.location_code
         """, (None if session.get("role") == "MANAGER" else session.get("user_id"),
               None if session.get("role") == "MANAGER" else session.get("user_id"))).fetchall()
+        all_locations = conn.execute("""
+            SELECT l.location_id, l.location_code, w.warehouse_name
+            FROM locations l JOIN warehouses w ON w.warehouse_id=l.warehouse_id
+            WHERE l.is_active=TRUE AND w.is_active=TRUE
+            ORDER BY w.warehouse_name,l.location_code
+        """).fetchall()
     return render_template(
         "advanced.html", batches=batches, conversions=conversions,
         users=users, warehouses=warehouses, assignments=assignments,
-        transfers=transfers, products=products, locations=locations,
+        transfers=transfers, products=products, locations=locations, all_locations=all_locations,
         assignment_pairs={(row["user_id"], row["warehouse_id"]) for row in assignments},
         request_key=str(uuid.uuid4()),
         role=session.get("role"), name=session.get("full_name", "Kullanıcı"),
