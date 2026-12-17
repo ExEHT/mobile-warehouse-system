@@ -126,7 +126,13 @@ See [the Turkish deployment guide](docs/06_canli_yayin_rehberi.md) for the compl
 
 Free hosting has limitations: the Render service sleeps after inactivity and Neon free resources have quotas. This configuration is intended for a course demonstration, not a production-critical warehouse.
 
-## Network connectivity\n\nThe application requires an internet connection to communicate with the hosted Flask server and PostgreSQL database. It does not provide offline stock operations or an offline sync queue. The interface detects browser offline/online events, blocks form submissions when the browser reports offline, and asks users to verify the transaction history after reconnection instead of automatically resending an uncertain operation.\n\n## Reliability and warehouse controls
+## Offline application and synchronization
+
+Install the PWA from the browser on iOS/Android or Windows Edge. While online, sign in and open the dashboard once so the device caches the offline workspace and downloads the signed-in user's authorized product, location and stock snapshot. If the network is lost, the service worker serves the local offline workspace. It queues stock entry, stock exit, transfer dispatch requests and physical count submissions in IndexedDB. Queued actions are not shared stock changes until accepted by the server.
+
+When online again, sign in with the same account if necessary and use the Eşitle button in the offline workspace. The server revalidates authorization, current stock, business rules, CSRF and unique request keys. Accepted actions are removed from the queue; rejected or uncertain actions remain for review. Devices do not share changes while offline; cached stock may be stale and concurrent offline stock-outs can be rejected at synchronization. This is an installable offline-capable PWA, not a native executable or a multi-master offline database.
+
+## Reliability and warehouse controls
 
 Stock entry, exit, transfer and count submissions use unique request keys. Repeated submissions with the same key cannot apply the stock change or create a second count twice. Managers can update critical stock thresholds per product/location. Damaged goods can be received only into a location whose code or description is marked `KARANTINA`; a damage note is required. Staff transaction history is restricted to the signed-in staff member, while managers can inspect all movements. Quantity inputs support decimal values up to two decimal places.
 
@@ -163,6 +169,6 @@ The Gelişmiş Depo İşlemleri page adds optional extensions:
 - Product-specific alternative units (for example, 1 CASE = 12 PCS). Quantities are converted to the product base unit before stock changes.
 - Warehouse-scoped staff assignments enforced in server-side POST operations.
 - Transfer dispatch and destination receipt confirmation. Destination stock increases only after authorized receipt.
-- Static PWA asset caching and IndexedDB offline drafts. A local draft is not a stock movement; the user must reconnect and submit it for server-side validation.
+- Installable PWA with a cached offline workspace, per-device IndexedDB stock snapshot and queued stock entry/exit, transfer dispatch and count submissions. Server-side validation and idempotency apply during synchronization.
 
 Run scripts/migrate.py after the base schema for local deployments. Render runs the additive migration at startup.
