@@ -322,6 +322,21 @@ def create_transfer_request():
                 """, (product_id,source_id)).fetchone()
                 if not source or source["quantity"] < quantity:
                     raise ValueError("Kaynak depoda yeterli stok bulunmuyor.")
+                batch_total = conn.execute("""
+                    SELECT COALESCE(SUM(quantity),0) AS total FROM product_batches
+                    WHERE product_id=%s AND location_id=%s
+                """, (product_id,source_id)).fetchone()["total"]
+                if batch_total == 0 and source["quantity"] > 0:
+                    conn.execute("""
+                        INSERT INTO product_batches(product_id,location_id,batch_code,quantity)
+                        VALUES(%s,%s,%s,%s) ON CONFLICT(product_id,location_id,batch_code) DO NOTHING
+                    """, (product_id,source_id,f"LEGACY-{product_id}-{source_id}",source["quantity"]))
+                target_ok = conn.execute("""
+                    SELECT 1 FROM locations l JOIN warehouses w ON w.warehouse_id=l.warehouse_id
+                    WHERE l.location_id=%s AND l.is_active=TRUE AND w.is_active=TRUE
+                """, (destination_id,)).fetchone()
+                if not target_ok:
+                    raise ValueError("Hedef depo/raf aktif değil.")
                 batches = conn.execute("""
                     SELECT batch_code, expiry_date, quantity FROM product_batches
                     WHERE product_id=%s AND location_id=%s AND quantity>0
