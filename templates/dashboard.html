@@ -79,6 +79,18 @@
 
         </section>
 
+        {% if role == 'MANAGER' and notifications %}
+        <section class="card" style="margin-bottom:24px;padding:22px;">
+            <h2>Kritik Stok Bildirimleri</h2>
+            {% for notification in notifications %}
+                <div class="alert alert-warning">
+                    {{ notification.message }}
+                    <small style="display:block;margin-top:5px;">{{ notification.created_at.strftime('%d.%m.%Y %H:%M') }}</small>
+                </div>
+            {% endfor %}
+        </section>
+        {% endif %}
+
         <section class="section-heading">
             <div>
                 <h2>Hızlı İşlemler</h2>
