@@ -351,3 +351,61 @@ Hazırlanan diyagramlar sistemin kullanıcı etkileşimlerini, süreç akışlar
 ## 3.8. Gelişmiş veri modeli ilişkileri
 
 Temel ER diyagramına ProductBatches, ProductUnitConversions, UserWarehouses, TransferRequests ve TransferBatchAllocations varlıkları eklenmiştir. Products 1:N ProductBatches ve ProductUnitConversions; Locations 1:N ProductBatches; Users ile Warehouses arasındaki N:M ilişki UserWarehouses üzerinden; TransferRequests 1:N TransferBatchAllocations üzerinden modellenir. Transferde kaynak miktar dispatch sırasında ayrılır, hedef miktar yalnızca yetkili teslim alma onayında eklenir.
+
+
+### Gelişmiş ER varlıkları (ana ER modeline ek)
+
+```mermaid
+erDiagram
+    PRODUCTS ||--o{ PRODUCT_BATCHES : has
+    LOCATIONS ||--o{ PRODUCT_BATCHES : stores
+    PRODUCTS ||--o{ PRODUCT_UNIT_CONVERSIONS : converts
+    USERS ||--o{ USER_WAREHOUSES : assigned
+    WAREHOUSES ||--o{ USER_WAREHOUSES : grants
+    TRANSFER_REQUESTS ||--o{ TRANSFER_BATCH_ALLOCATIONS : carries
+
+    PRODUCT_BATCHES {
+        bigint batch_id PK
+        bigint product_id FK
+        bigint location_id FK
+        string batch_code
+        date expiry_date
+        decimal quantity
+        uuid request_key UK
+    }
+
+    PRODUCT_UNIT_CONVERSIONS {
+        bigint conversion_id PK
+        bigint product_id FK
+        string unit_code
+        decimal factor_to_base
+    }
+
+    USER_WAREHOUSES {
+        bigint user_id PK,FK
+        bigint warehouse_id PK,FK
+        datetime assigned_at
+    }
+
+    TRANSFER_REQUESTS {
+        bigint transfer_id PK
+        bigint transaction_id FK
+        bigint product_id FK
+        bigint source_location_id FK
+        bigint destination_location_id FK
+        decimal quantity
+        bigint requested_by FK
+        bigint received_by FK
+        string status
+        uuid request_key UK
+        datetime received_at
+    }
+
+    TRANSFER_BATCH_ALLOCATIONS {
+        bigint allocation_id PK
+        bigint transfer_id FK
+        string batch_code
+        date expiry_date
+        decimal quantity
+    }
+```
