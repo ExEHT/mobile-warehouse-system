@@ -34,12 +34,14 @@
 
             <form method="POST" action="{{ url_for('operations') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="request_key" value="{{ request_key }}">
                 <div class="form-group">
                     <label for="transaction_type">İşlem Türü</label>
                     <select id="transaction_type" name="transaction_type" required>
                         <option value="">İşlem türü seçin</option>
                         <option value="IN">Stok Girişi</option>
                         <option value="OUT">Stok Çıkışı</option>
+                        <option value="DAMAGED_IN">Hasarlı Ürün Girişi (Karantina)</option>
                     </select>
                 </div>
 
@@ -62,7 +64,7 @@
                         id="quantity"
                         name="quantity"
                         min="1"
-                        step="1"
+                        step="0.01"
                         required
                         placeholder="İşlem miktarını girin">
                 </div>
