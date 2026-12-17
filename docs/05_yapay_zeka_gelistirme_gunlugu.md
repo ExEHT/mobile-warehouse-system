@@ -28,3 +28,10 @@ Bu günlük, geliştirme sürecinde yapay zekâ desteğiyle yürütülen anlaml�
 Yapay zekâ; gereksinimlerin yapılandırılması, veri modeli taslağı, hata ayıklama, güvenlik iyileştirmeleri, test senaryoları ve arayüz düzenlemelerinde yardımcı araç olarak kullanılmıştır. Nihai kararlar proje gereksinimleri ve test sonuçlarına göre verilmiştir.
 
 **Sınırlama:** Yapay zekâ tarafından üretilen kodun doğruluğu tek başına varsayılmamıştır. Özellikle veritabanı işlemleri otomatik entegrasyon testleriyle, canlı sayfalar ise gerçek tarayıcı üzerinden kontrol edilmiştir.
+
+| AI-16 | Parti ve son kullanma tarihi | Parti bazlı stok, geçmiş tarih engeli ve FEFO | Kabul edildi; eski stok için legacy parti eşlemesi | PostgreSQL entegrasyon testi |
+| AI-17 | Transfer teslim onayı | Kaynakta stok ayırma, hedefte teslim alma ve parti dağılımı | Kabul edildi | Dispatch/receipt entegrasyon testi |
+| AI-18 | Alternatif birim dönüşümü | Ürün katsayısıyla temel birime çevirme | Kabul edildi | CASE/PCS dönüşüm testi |
+| AI-19 | Depo bazlı erişim | Kullanıcı-depo eşlemesi ve sunucu tarafı kontrol | Kabul edildi | Atanmamış depoya POST testi |
+| AI-20 | Barkod/QR | Browser BarcodeDetector ve manuel fallback | Kabul edildi | API testi; kamera testi cihazda yapılmalı |
+| AI-21 | Çevrimdışı taslak | IndexedDB saklama ve çevrimiçi yeniden doğrulama | Kabul edildi; taslak gerçek stok hareketi değildir | Kaynak kontrolü; gerçek cihaz testi ayrıca gerekli |
