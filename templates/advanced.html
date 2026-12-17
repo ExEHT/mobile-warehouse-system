@@ -30,7 +30,7 @@
 <section class="card">
 <h2>Parti / Lot Bazlı Stok Girişi</h2>
 <p>Her parti ayrı izlenir. Son kullanma tarihi geçmiş partiler kabul edilmez.</p>
-<form method="POST" action="{{ url_for('receive_batch') }}" data-offline-draft="true"><input type="hidden" name="request_key" value="{{ request_key }}">
+<form method="POST" action="{{ url_for('receive_batch') }}" data-offline-draft="true"><input type="hidden" name="request_key" value="{{ request_key }}"><input type="hidden" name="request_key" value="{{ request_key }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <div class="form-group"><label>Ürün</label><select name="product_id" required><option value="">Ürün seçin</option>{% for p in products %}<option value="{{ p.product_id }}">{{ p.product_code }} — {{ p.product_name }}</option>{% endfor %}</select></div>
 <div class="form-group"><label>Depo / Raf</label><select name="location_id" required><option value="">Konum seçin</option>{% for l in locations %}<option value="{{ l.location_id }}">{{ l.warehouse_name }} — {{ l.location_code }}</option>{% endfor %}</select></div>
