@@ -340,8 +340,14 @@ def stock():
             JOIN locations l ON l.location_id = s.location_id
             JOIN warehouses w ON w.warehouse_id = l.warehouse_id
             WHERE (%s = '' OR p.product_code ILIKE %s OR p.product_name ILIKE %s)
+              AND (%s::bigint IS NULL OR EXISTS (
+                SELECT 1 FROM user_warehouses uw
+                WHERE uw.user_id=%s AND uw.warehouse_id=w.warehouse_id
+              ))
             ORDER BY p.product_name, w.warehouse_name, l.location_code
-        """, (query, f"%{query}%", f"%{query}%")).fetchall()
+        """, (query, f"%{query}%", f"%{query}%",
+              None if session.get("role") == "MANAGER" else session.get("user_id"),
+              None if session.get("role") == "MANAGER" else session.get("user_id"))).fetchall()
     return render_template("stock.html", stock_items=rows, search_query=query,
                            name=session.get("full_name"), role=session.get("role"))
 
