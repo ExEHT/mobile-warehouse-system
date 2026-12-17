@@ -1,3 +1,16 @@
+
+async function cacheDashboardSnapshot(){
+ if(!document.body || document.body.dataset.page!=="dashboard") return;
+ try{
+  const response=await fetch("/api/offline-snapshot",{credentials:"same-origin",cache:"no-store"});
+  if(!response.ok) return;
+  const snapshot=await response.json();
+  await storeAction("snapshots","readwrite",store=>store.put(snapshot));
+  const status=document.getElementById("offline-cache-status");
+  if(status) status.textContent="Çevrimdışı stok verileri bu cihaza kaydedildi.";
+ }catch(_){const status=document.getElementById("offline-cache-status");if(status)status.textContent="Cihaz verileri indirilemedi; internet bağlantısını kontrol edin.";}
+}
+document.addEventListener("DOMContentLoaded",cacheDashboardSnapshot);
 "use strict";
 const DB_NAME="warehouse-local-v2", DB_VERSION=1;
 function openLocalDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,DB_VERSION);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("snapshots"))d.createObjectStore("snapshots",{keyPath:"user_id"});if(!d.objectStoreNames.contains("queue"))d.createObjectStore("queue",{keyPath:"id"});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
