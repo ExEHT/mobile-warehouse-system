@@ -345,11 +345,14 @@ def create_transfer_request():
                     SELECT COALESCE(SUM(quantity),0) AS total FROM product_batches
                     WHERE product_id=%s AND location_id=%s
                 """, (product_id,source_id)).fetchone()["total"]
-                if batch_total == 0 and source["quantity"] > 0:
+                if batch_total < source["quantity"]:
                     conn.execute("""
                         INSERT INTO product_batches(product_id,location_id,batch_code,quantity)
-                        VALUES(%s,%s,%s,%s) ON CONFLICT(product_id,location_id,batch_code) DO NOTHING
-                    """, (product_id,source_id,f"LEGACY-{product_id}-{source_id}",source["quantity"]))
+                        VALUES(%s,%s,%s,%s)
+                        ON CONFLICT(product_id,location_id,batch_code)
+                        DO UPDATE SET quantity=product_batches.quantity+EXCLUDED.quantity
+                    """, (product_id,source_id,f"LEGACY-{product_id}-{source_id}",
+                          source["quantity"]-batch_total))
                 target_ok = conn.execute("""
                     SELECT 1 FROM locations l JOIN warehouses w ON w.warehouse_id=l.warehouse_id
                     WHERE l.location_id=%s AND l.is_active=TRUE AND w.is_active=TRUE
