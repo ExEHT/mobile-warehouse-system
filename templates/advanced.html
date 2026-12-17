@@ -27,7 +27,10 @@
 <button class="btn" type="submit">Barkodu Ürüne Ata</button>
 </form>
 {% endif %}
+<div style="display:flex;gap:8px;flex-wrap:wrap">
 <button class="btn" type="button" id="send-offline-drafts">Bekleyen çevrimdışı taslakları gönder</button>
+<button class="btn" type="button" id="clear-offline-drafts">Taslakları temizle</button>
+</div>
 <p>Telefon kamerası destekleniyorsa barkodu okutun; desteklenmiyorsa kodu elle yazın.</p>
 <div class="form-group"><label for="barcode-value">Barkod veya ürün kodu</label><input id="barcode-value" autocomplete="off" placeholder="Barkodu okutun veya yazın"></div>
 <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" type="button" id="barcode-lookup">Ürünü Bul</button><button class="btn" type="button" id="barcode-start">Kamerayı Aç</button><button class="btn" type="button" id="barcode-stop" disabled>Kamerayı Kapat</button></div>
