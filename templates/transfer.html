@@ -75,7 +75,7 @@
                     <label for="destination_location_id">Hedef Depo / Raf</label>
                     <select id="destination_location_id" name="destination_location_id" required>
                         <option value="">Hedef konum seçin</option>
-                        {% for location in locations %}
+                        {% for location in all_locations %}
                             <option value="{{ location.id }}">
                                 {{ location.warehouse_name }} - {{ location.name }}
                             </option>
