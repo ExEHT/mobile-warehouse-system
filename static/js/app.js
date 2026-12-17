@@ -7,6 +7,9 @@ document.addEventListener("DOMContentLoaded", () => {
     initializeAlerts();
     initializeMobileNavigation();
     initializeConnectionStatus();
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/static/sw.js").catch(() => {});
+    }
 });
 
 function initializeFormValidation() {
