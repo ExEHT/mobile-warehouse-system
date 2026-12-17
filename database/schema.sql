@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS stock_counts (
     approved_by BIGINT
         REFERENCES users(user_id) ON DELETE RESTRICT,
     notes TEXT,
+    request_key UUID NOT NULL UNIQUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
