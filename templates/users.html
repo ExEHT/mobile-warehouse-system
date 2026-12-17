@@ -1,0 +1,180 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kullanıcı Yönetimi | Mobil Depo Sistemi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <main class="container">
+        <header class="page-header">
+            <div>
+                <h1>Kullanıcı Yönetimi</h1>
+                <p>Sistem kullanıcılarını ve erişim rollerini yönetin.</p>
+            </div>
+            <a href="{{ url_for('dashboard') }}">← Ana Sayfa</a>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h2>Yeni Kullanıcı Oluştur</h2>
+
+            <form method="POST" action="{{ url_for('users') }}">
+                <div class="form-group">
+                    <label for="full_name">Ad Soyad</label>
+                    <input
+                        type="text"
+                        id="full_name"
+                        name="full_name"
+                        maxlength="120"
+                        required
+                        placeholder="Kullanıcının adı soyadı">
+                </div>
+
+                <div class="form-group">
+                    <label for="email">E-posta</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        maxlength="255"
+                        required
+                        placeholder="ornek@depo.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Geçici Şifre</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        minlength="10"
+                        required
+                        placeholder="En az 10 karakter">
+                </div>
+
+                <div class="form-group">
+                    <label for="role">Kullanıcı Rolü</label>
+                    <select id="role" name="role" required>
+                        <option value="STAFF">Depo Personeli</option>
+                        <option value="MANAGER">Depo Yöneticisi</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Kullanıcı Oluştur
+                </button>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Kayıtlı Kullanıcılar</h2>
+
+            {% if users %}
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Ad Soyad</th>
+                                <th>E-posta</th>
+                                <th>Rol</th>
+                                <th>Durum</th>
+                                <th>Kayıt Tarihi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                                <tr>
+                                    <td>{{ user.full_name }}</td>
+                                    <td>{{ user.email }}</td>
+                                    <td>
+                                        {% if user.role == 'MANAGER' %}
+                                            Depo Yöneticisi
+                                        {% else %}
+                                            Depo Personeli
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if user.is_active %}
+                                            Aktif
+                                        {% else %}
+                                            Pasif
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ user.created_at }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p>Henüz kayıtlı kullanıcı bulunmuyor.</p>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <h2>Rol Yetkileri</h2>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>İşlem</th>
+                            <th>Depo Personeli</th>
+                            <th>Depo Yöneticisi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Stok görüntüleme</td>
+                            <td>İzinli</td>
+                            <td>İzinli</td>
+                        </tr>
+                        <tr>
+                            <td>Stok girişi / çıkışı</td>
+                            <td>İzinli</td>
+                            <td>İzinli</td>
+                        </tr>
+                        <tr>
+                            <td>Depolar arası transfer</td>
+                            <td>İzinli</td>
+                            <td>İzinli</td>
+                        </tr>
+                        <tr>
+                            <td>Stok sayımı oluşturma</td>
+                            <td>İzinli</td>
+                            <td>İzinli</td>
+                        </tr>
+                        <tr>
+                            <td>Sayım farkı onaylama</td>
+                            <td>Yetkisiz</td>
+                            <td>İzinli</td>
+                        </tr>
+                        <tr>
+                            <td>Kullanıcı yönetimi</td>
+                            <td>Yetkisiz</td>
+                            <td>İzinli</td>
+                        </tr>
+                        <tr>
+                            <td>Raporları görüntüleme</td>
+                            <td>Yetkisiz</td>
+                            <td>İzinli</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
