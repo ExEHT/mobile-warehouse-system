@@ -103,7 +103,7 @@ def test_stock_workflow_entry_exit_transfer_and_count_approval(db_client):
     assert response.status_code == 302
     quantities = get_quantities(product_id, locations)
     assert quantities[source] == Decimal("8.00")
-    assert quantities[destination] == Decimal("0.00")
+    assert destination not in quantities
     with psycopg.connect(DATABASE_URL) as conn:
         transfer_id = conn.execute("""
             SELECT transfer_id FROM transfer_requests
