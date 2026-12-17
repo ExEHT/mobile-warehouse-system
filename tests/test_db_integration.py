@@ -96,10 +96,22 @@ def test_stock_workflow_entry_exit_transfer_and_count_approval(db_client):
     assert response.status_code == 302
     assert get_quantities(product_id, locations)[source] == Decimal("12.00")
 
-    response = post_data(client, "/transfer",
+    response = post_data(client, "/transfer-requests",
                          product_id=str(product_id), source_location_id=str(source),
                          destination_location_id=str(destination), quantity="4",
                          notes="Test transfer")
+    assert response.status_code == 302
+    quantities = get_quantities(product_id, locations)
+    assert quantities[source] == Decimal("8.00")
+    assert quantities[destination] == Decimal("0.00")
+    with psycopg.connect(DATABASE_URL) as conn:
+        transfer_id = conn.execute("""
+            SELECT transfer_id FROM transfer_requests
+            WHERE product_id=%s ORDER BY transfer_id DESC LIMIT 1
+        """, (product_id,)).fetchone()[0]
+    post_data(client, f"/transfer-requests/{transfer_id}/receive")
+    quantities = get_quantities(product_id, locations)
+    assert quantities[destination] == Decimal("4.00")
     assert response.status_code == 302
     quantities = get_quantities(product_id, locations)
     assert quantities[source] == Decimal("8.00")
@@ -386,7 +398,7 @@ def test_transfer_rejects_inactive_destination(db_client):
     post_data(client, "/locations", action="toggle_location",
               location_id=str(destination))
     response = post_data(
-        client, "/transfer", product_id=str(product_id),
+        client, "/transfer-requests", product_id=str(product_id),
         source_location_id=str(source), destination_location_id=str(destination),
         quantity="2", notes="Inactive target test",
     )
