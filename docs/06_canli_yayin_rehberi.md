@@ -43,13 +43,14 @@ py -c "import secrets; print(secrets.token_hex(32))"
 ```
 
 7. `SESSION_COOKIE_SECURE=false` ayarını yerel betikleri çalıştırırken kullanabilirsiniz.
-8. Demo verilerini yükleyin:
+8. Önce mevcut veritabanına yönelik ek migration'ı çalıştırın, sonra demo verilerini yükleyin:
 
 ```powershell
+py scripts/migrate.py
 py scripts/seed_data.py
 ```
 
-Bu betik iki depo, üç raf ve üç örnek ürün oluşturur. Aynı kodlarla tekrar çalıştırıldığında mevcut stok miktarlarını sıfırlamaz.
+Bu betik iki depo, üç normal raf, bir KARANTINA konumu ve üç örnek ürün oluşturur. Aynı kodlarla tekrar çalıştırıldığında mevcut stok miktarlarını sıfırlamaz.
 
 ## 3. Yönetici hesabı oluşturma
 
@@ -71,7 +72,7 @@ py scripts/create_user.py
 1. https://render.com adresinde GitHub hesabınızla oturum açın.
 2. **New → Blueprint** seçin.
 3. `ExEHT/mobile-warehouse-system` deposunu bağlayın.
-4. Render, kökteki `render.yaml` dosyasını okuyarak web servisini tanımlar.
+4. Render, kökteki `render.yaml` dosyasını okuyarak web servisini tanımlar. Her deploy başlangıcında `scripts/migrate.py` mevcut veritabanına güvenli, tekrar çalıştırılabilir ek migration uygular.
 5. Servisin Environment bölümünde şu değişkenleri girin:
    - `DATABASE_URL`: Neon PostgreSQL bağlantı adresi.
    - `SECRET_KEY`: Yeni, uzun ve rastgele gizli anahtar.
