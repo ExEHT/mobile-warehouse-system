@@ -850,3 +850,7 @@ if __name__ == "__main__":
     if not app.config["SECRET_KEY"]:
         raise RuntimeError("SECRET_KEY environment variable is required.")
     app.run(host="127.0.0.1", port=int(os.getenv("PORT", "5000")), debug=False)
+
+
+# Register optional batch, warehouse-scoped access and transfer receipt routes.
+import optional_features  # noqa: E402,F401
