@@ -1,0 +1,74 @@
+import os
+os.environ.setdefault("SECRET_KEY", "unit-test-secret-key")
+os.environ.setdefault("DATABASE_URL", "postgresql://invalid:invalid@127.0.0.1:1/invalid")
+
+import pytest
+from app import app, positive_number
+
+
+@pytest.fixture()
+def client():
+    app.config.update(TESTING=True, SECRET_KEY="test-secret")
+    with app.test_client() as test_client:
+        yield test_client
+
+
+def test_positive_number_accepts_integer():
+    assert positive_number("12") == 12
+
+
+def test_positive_number_accepts_decimal():
+    assert positive_number("2.50") == 2.50
+
+
+def test_positive_number_rejects_zero():
+    with pytest.raises(ValueError):
+        positive_number("0")
+
+
+def test_positive_number_rejects_negative():
+    with pytest.raises(ValueError):
+        positive_number("-4")
+
+
+def test_positive_number_rejects_non_numeric():
+    with pytest.raises(ValueError):
+        positive_number("abc")
+
+
+def test_positive_number_allows_zero_when_requested():
+    assert positive_number("0", allow_zero=True) == 0
+
+
+def test_dashboard_redirects_anonymous_user(client):
+    response = client.get("/dashboard")
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+
+
+def test_products_redirects_anonymous_user(client):
+    response = client.get("/products")
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+
+
+def test_transfer_redirects_anonymous_user(client):
+    response = client.get("/transfer")
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+
+
+def test_logout_clears_session(client):
+    with client.session_transaction() as session:
+        session["user_id"] = 7
+        session["role"] = "STAFF"
+    response = client.post("/logout")
+    assert response.status_code == 302
+    with client.session_transaction() as session:
+        assert "user_id" not in session
+
+
+def test_health_endpoint_reports_database_unavailable(client):
+    response = client.get("/health")
+    assert response.status_code == 503
+    assert response.get_json()["status"] == "error"
