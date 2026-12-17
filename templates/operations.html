@@ -1,0 +1,107 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stok İşlemleri | Mobil Depo Sistemi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <main class="container">
+        <header class="page-header">
+            <div>
+                <h1>Stok İşlemleri</h1>
+                <p>Depoya ürün girişi veya depodan ürün çıkışı yapın.</p>
+            </div>
+            <a href="{{ url_for('dashboard') }}">← Ana Sayfa</a>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h2>Yeni Stok İşlemi</h2>
+
+            <form method="POST" action="{{ url_for('operations') }}">
+                <div class="form-group">
+                    <label for="transaction_type">İşlem Türü</label>
+                    <select id="transaction_type" name="transaction_type" required>
+                        <option value="">İşlem türü seçin</option>
+                        <option value="IN">Stok Girişi</option>
+                        <option value="OUT">Stok Çıkışı</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="product_id">Ürün</label>
+                    <select id="product_id" name="product_id" required>
+                        <option value="">Ürün seçin</option>
+                        {% for product in products %}
+                            <option value="{{ product.id }}">
+                                {{ product.code }} - {{ product.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="quantity">Miktar</label>
+                    <input
+                        type="number"
+                        id="quantity"
+                        name="quantity"
+                        min="1"
+                        step="1"
+                        required
+                        placeholder="İşlem miktarını girin">
+                </div>
+
+                <div class="form-group">
+                    <label for="location_id">Depo / Raf Konumu</label>
+                    <select id="location_id" name="location_id" required>
+                        <option value="">Konum seçin</option>
+                        {% for location in locations %}
+                            <option value="{{ location.id }}">
+                                {{ location.warehouse_name }} - {{ location.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="notes">İşlem Açıklaması</label>
+                    <textarea
+                        id="notes"
+                        name="notes"
+                        rows="3"
+                        maxlength="500"
+                        placeholder="İşlem hakkında açıklama (isteğe bağlı)"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    İşlemi Kaydet
+                </button>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>İşlem Kuralları</h2>
+            <ul>
+                <li>İşlem miktarı sıfırdan büyük olmalıdır.</li>
+                <li>Stok çıkışında mevcut stok miktarı kontrol edilir.</li>
+                <li>Yetersiz stok durumunda işlem gerçekleştirilmez.</li>
+                <li>Başarılı işlemlerde stok miktarı güncellenir.</li>
+                <li>Her işlem kullanıcı ve tarih bilgisiyle kayıt altına alınır.</li>
+            </ul>
+        </section>
+    </main>
+</body>
+</html>
