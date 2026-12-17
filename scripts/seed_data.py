@@ -117,7 +117,7 @@ def seed_database():
         conn.commit()
 
     print("Demo data created successfully.")
-    print("Warehouses: 2 | Locations: 3 | Products: 3")
+    print("Warehouses: 2 | Locations: 4 (3 normal + 1 quarantine) | Products: 3")
 
 
 if __name__ == "__main__":
