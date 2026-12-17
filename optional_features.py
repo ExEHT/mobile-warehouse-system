@@ -19,6 +19,21 @@ def _allowed_warehouse_ids(conn, user_id, role):
     return {row["warehouse_id"] for row in rows}
 
 
+def _to_base_quantity(conn, product_id, quantity, unit_code):
+    product = conn.execute("SELECT unit FROM products WHERE product_id=%s", (product_id,)).fetchone()
+    if not product:
+        raise ValueError("Ürün bulunamadı.")
+    if not unit_code or unit_code.upper() == product["unit"].upper():
+        return quantity
+    conversion = conn.execute("""
+        SELECT factor_to_base FROM product_unit_conversions
+        WHERE product_id=%s AND UPPER(unit_code)=UPPER(%s)
+    """, (product_id, unit_code)).fetchone()
+    if not conversion:
+        raise ValueError("Bu ürün için seçilen birime dönüşüm tanımlanmamış.")
+    return quantity * conversion["factor_to_base"]
+
+
 def _location_allowed(conn, location_id, user_id, role):
     if role == "MANAGER":
         return True
@@ -127,21 +142,24 @@ def receive_batch():
         expiry_raw = request.form.get("expiry_date", "").strip()
         expiry = date.fromisoformat(expiry_raw) if expiry_raw else None
         quantity = positive_number(request.form.get("quantity"))
+        unit_code = request.form.get("unit_code", "").strip()
         if not batch_code:
             raise ValueError("Parti/lot kodu zorunludur.")
         if expiry and expiry < date.today():
             raise ValueError("Son kullanma tarihi geçmiş parti stoğa alınamaz.")
+        request_key = str(uuid.UUID(request.form.get("request_key", "")))
         with get_db_connection() as conn:
             if not _location_allowed(conn, location_id, session["user_id"], session["role"]):
                 raise ValueError("Bu depo için işlem yetkiniz bulunmuyor.")
+            quantity = _to_base_quantity(conn, product_id, quantity, unit_code)
             with conn.transaction():
                 conn.execute("""
-                    INSERT INTO product_batches(product_id,location_id,batch_code,expiry_date,quantity)
-                    VALUES(%s,%s,%s,%s,%s)
+                    INSERT INTO product_batches(product_id,location_id,batch_code,expiry_date,quantity,request_key)
+                    VALUES(%s,%s,%s,%s,%s,%s)
                     ON CONFLICT(product_id,location_id,batch_code)
                     DO UPDATE SET expiry_date=EXCLUDED.expiry_date,
                                   quantity=product_batches.quantity+EXCLUDED.quantity
-                """, (product_id, location_id, batch_code, expiry, quantity))
+                """, (product_id, location_id, batch_code, expiry, quantity, request_key))
                 conn.execute("""
                     INSERT INTO stock(product_id,location_id,quantity)
                     VALUES(%s,%s,0) ON CONFLICT(product_id,location_id) DO NOTHING
@@ -173,7 +191,9 @@ def issue_batch():
         product_id = int(request.form.get("product_id", ""))
         location_id = int(request.form.get("location_id", ""))
         quantity = positive_number(request.form.get("quantity"))
+        unit_code = request.form.get("unit_code", "").strip()
         with get_db_connection() as conn:
+            quantity = _to_base_quantity(conn, product_id, quantity, unit_code)
             if not _location_allowed(conn, location_id, session["user_id"], session["role"]):
                 raise ValueError("Bu depo için işlem yetkiniz bulunmuyor.")
             with conn.transaction():
@@ -287,11 +307,13 @@ def create_transfer_request():
         source_id = int(request.form.get("source_location_id", ""))
         destination_id = int(request.form.get("destination_location_id", ""))
         quantity = positive_number(request.form.get("quantity"))
+        unit_code = request.form.get("unit_code", "").strip()
         request_key = str(uuid.UUID(request.form.get("request_key", "")))
         notes = request.form.get("notes", "").strip() or None
         if source_id == destination_id:
             raise ValueError("Kaynak ve hedef konum aynı olamaz.")
         with get_db_connection() as conn:
+            quantity = _to_base_quantity(conn, product_id, quantity, unit_code)
             if not _location_allowed(conn, source_id, session["user_id"], session["role"]):
                 raise ValueError("Kaynak depo için yetkiniz yok.")
             with conn.transaction():
