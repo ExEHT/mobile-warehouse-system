@@ -79,3 +79,18 @@ işlemlerini kontrol edin. Yöneticiye özel kullanıcı yönetimi, raporlar ve 
 - Demo sırasında gerçek kişisel veri veya gerçek depo verisi kullanmayın.
 - Stok işlemleri canlı veritabanına yazılır. Sunum için küçük miktarlar kullanın ve demo kayıtlarını önceden kontrol edin.
 - Uygulamanın erişilebilirliği sunum günü ayrıca kontrol edilmelidir; bu belge canlı servis için kesintisiz çalışma garantisi vermez.
+
+
+## 7. Gelişmiş özelliklerin kısa demosu
+
+İsteğe bağlı modülleri sunumda göstermek için:
+1. Gelişmiş Depo İşlemleri ekranını açın.
+2. Ürüne barkod atanmışsa barkod/QR alanından kamerayı açıp tarayın; desteklenmiyorsa kodu elle girin.
+3. Yönetici olarak ürün için alternatif birim dönüşümü tanımlayın (ör. 1 KOLI = 12 ADET).
+4. Parti/lot girişi yapıp son kullanma tarihini gösterin. Geçmiş tarihli lot girişinin reddedildiğini açıklayın.
+5. Parti çıkışında FEFO kuralını açıklayın: son kullanma tarihi en yakın geçerli parti önce tüketilir.
+6. Transferi yola çıkarın; kaynak stoktan ayrıldığını, hedef stokun teslim onayına kadar artmadığını gösterin. Hedef depo yetkili personeliyle teslim alın.
+7. Personel depo atamasını yönetici ekranından değiştirin; personelin atanmamış depoda işlem yapamadığını gösterin.
+8. Çevrimdışı taslak için ağ bağlantısı kesildiğinde formun yerel taslak olarak saklandığını açıklayın. Taslak çevrimiçi yeniden gönderilip sunucu tarafından kabul edilmeden stok hareketi sayılmaz.
+
+**Demo güvenliği:** Bu işlemler canlı veritabanına yazılır. Sunumdan önce küçük test miktarları ve ayrı demo lotları kullanın; kritik stok ve sayım verilerini bozmayın.
