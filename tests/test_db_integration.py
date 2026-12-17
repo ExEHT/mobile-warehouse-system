@@ -136,3 +136,56 @@ def test_secondary_pages_render_with_shared_user_context(db_client):
         response = client.get(path)
         assert response.status_code == 200, f"{path} failed: {response.status_code}"
         assert b"Integration Manager" in response.data
+
+
+def test_staff_cannot_access_manager_pages_or_approve_counts(db_client):
+    client, product_id, locations = db_client
+    source, _destination = locations
+
+    # Create a pending count while authenticated as manager.
+    response = post_data(client, "/counts", product_id=str(product_id),
+                         location_id=str(source), counted_quantity="9",
+                         notes="Role permission test")
+    assert response.status_code == 302
+    with psycopg.connect(DATABASE_URL) as conn:
+        count_id = conn.execute("""
+            SELECT count_id FROM stock_counts
+            WHERE product_id = %s AND location_id = %s
+            ORDER BY count_id DESC LIMIT 1
+        """, (product_id, source)).fetchone()[0]
+
+    # Switch the same test session to STAFF.
+    with client.session_transaction() as session:
+        session["role"] = "STAFF"
+        session["user_role"] = "STAFF"
+
+    for path in ("/users", "/reports"):
+        response = client.get(path)
+        assert response.status_code == 302
+        assert "/dashboard" in response.headers["Location"]
+
+    response = post_data(client, f"/counts/{count_id}/approve")
+    assert response.status_code == 302
+    assert get_quantities(product_id, locations)[source] == Decimal("10.00")
+
+    with psycopg.connect(DATABASE_URL) as conn:
+        status = conn.execute(
+            "SELECT status FROM stock_counts WHERE count_id = %s",
+            (count_id,),
+        ).fetchone()[0]
+    assert status == "PENDING"
+
+
+def test_staff_cannot_create_products_or_locations(db_client):
+    client, _product_id, _locations = db_client
+    with client.session_transaction() as session:
+        session["role"] = "STAFF"
+        session["user_role"] = "STAFF"
+
+    response = post_data(client, "/products", product_code="FORBIDDEN",
+                         product_name="Forbidden Product", unit="PCS")
+    assert response.status_code == 403
+
+    response = post_data(client, "/locations", action="create_warehouse",
+                         warehouse_code="FORBIDDEN", warehouse_name="Forbidden")
+    assert response.status_code == 403
