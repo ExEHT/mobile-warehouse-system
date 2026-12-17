@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stok Transferi | Mobil Depo Sistemi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <main class="container">
+        <header class="page-header">
+            <div>
+                <h1>Stok Transferi</h1>
+                <p>Ürünleri depolar veya raflar arasında taşıyın.</p>
+            </div>
+            <a href="{{ url_for('dashboard') }}">← Ana Sayfa</a>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h2>Yeni Transfer Oluştur</h2>
+
+            <form method="POST" action="{{ url_for('transfer') }}">
+                <div class="form-group">
+                    <label for="product_id">Ürün</label>
+                    <select id="product_id" name="product_id" required>
+                        <option value="">Ürün seçin</option>
+                        {% for product in products %}
+                            <option value="{{ product.id }}">
+                                {{ product.code }} - {{ product.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="quantity">Transfer Miktarı</label>
+                    <input
+                        type="number"
+                        id="quantity"
+                        name="quantity"
+                        min="1"
+                        step="1"
+                        required
+                        placeholder="Miktar girin">
+                </div>
+
+                <div class="form-group">
+                    <label for="source_location_id">Kaynak Depo / Raf</label>
+                    <select id="source_location_id" name="source_location_id" required>
+                        <option value="">Kaynak konum seçin</option>
+                        {% for location in locations %}
+                            <option value="{{ location.id }}">
+                                {{ location.warehouse_name }} - {{ location.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="destination_location_id">Hedef Depo / Raf</label>
+                    <select id="destination_location_id" name="destination_location_id" required>
+                        <option value="">Hedef konum seçin</option>
+                        {% for location in locations %}
+                            <option value="{{ location.id }}">
+                                {{ location.warehouse_name }} - {{ location.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="notes">Açıklama</label>
+                    <textarea
+                        id="notes"
+                        name="notes"
+                        rows="3"
+                        maxlength="500"
+                        placeholder="Transfer açıklaması (isteğe bağlı)"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Transferi Gerçekleştir
+                </button>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Transfer İşlem Kuralları</h2>
+            <ul>
+                <li>Transfer miktarı sıfırdan büyük olmalıdır.</li>
+                <li>Kaynak konumda yeterli stok bulunmalıdır.</li>
+                <li>Kaynak ve hedef konum aynı olamaz.</li>
+                <li>Transfer işlemi tamamlandığında stok miktarları güncellenmelidir.</li>
+                <li>İşlem, kullanıcı ve tarih bilgileriyle kayıt altına alınmalıdır.</li>
+            </ul>
+        </section>
+    </main>
+</body>
+</html>
