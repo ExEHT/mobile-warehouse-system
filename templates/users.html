@@ -31,6 +31,7 @@
             <h2>Yeni Kullanıcı Oluştur</h2>
 
             <form method="POST" action="{{ url_for('users') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="full_name">Ad Soyad</label>
                     <input
