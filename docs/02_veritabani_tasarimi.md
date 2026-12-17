@@ -15,7 +15,7 @@ Veri tabanı tasarımı; stok giriş, stok çıkış, transfer, sayım ve stok d
 
 ## 2.2. Veri Tabanı Tabloları
 
-Sistemde toplam sekiz temel tablo bulunmaktadır:
+Sistemde toplam sekiz temel tablo bulunmaktadır. `stock_counts` tablosunda aynı sayım isteğinin yinelenmesini engelleyen benzersiz `request_key` alanı da bulunur:
 
 1. Users
 2. Products
@@ -150,7 +150,7 @@ Sistemde gerçekleştirilen stok giriş, çıkış ve transfer işlemlerini kay�
 | destination_location_id | INTEGER | Hedef konum |
 | quantity | DECIMAL(12,2) | İşlem miktarı |
 | description | TEXT | İşlem açıklaması |
-| request_key | VARCHAR(100) | Yinelenen isteği önleme anahtarı |
+| request_key | UUID | Yinelenen isteği önleme anahtarı; benzersiz |
 | created_at | TIMESTAMP | İşlem tarihi |
 
 **Birincil anahtar:** transaction_id
@@ -186,6 +186,7 @@ Fiziksel sayım sonuçlarını ve sistem stokuyla arasındaki farkları tutar.
 | status | VARCHAR(20) | PENDING veya APPROVED |
 | approved_by | INTEGER | Onaylayan yönetici |
 | notes | TEXT | Sayım açıklaması |
+| request_key | UUID | Yinelenen sayım isteğini engelleyen benzersiz anahtar |
 | created_at | TIMESTAMP | Sayım tarihi |
 
 **Birincil anahtar:** count_id
