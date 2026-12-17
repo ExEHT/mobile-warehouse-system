@@ -14,6 +14,7 @@
         <a href="{{ url_for('counts') }}" class="nav-link {% if active_page == 'counts' %}active{% endif %}"><span>✓</span> Stok Sayımı</a>
         {% endif %}
         <a href="{{ url_for('locations') }}" class="nav-link {% if active_page == 'locations' %}active{% endif %}"><span>⌂</span> Depo / Raflar</a>
+        <a href="{{ url_for('advanced_features') }}" class="nav-link {% if active_page == 'advanced' %}active{% endif %}"><span>✦</span> Gelişmiş Depo İşlemleri</a>
         {% if role == 'MANAGER' %}
         <div class="nav-section-title">YÖNETİM</div>
         <a href="{{ url_for('users') }}" class="nav-link {% if active_page == 'users' %}active{% endif %}"><span>♙</span> Kullanıcı Yönetimi</a>
