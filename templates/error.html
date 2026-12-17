@@ -1,0 +1,45 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ error_code or 'Hata' }} | Mobil Depo Sistemi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <main class="container">
+        <section class="card error-card">
+            <div class="error-code">
+                {{ error_code or 'HATA' }}
+            </div>
+
+            <h1>{{ title or 'Bir sorun oluştu' }}</h1>
+
+            <p>
+                {{ message or 'İşleminiz şu anda gerçekleştirilemiyor.' }}
+            </p>
+
+            {% if error_code == 403 %}
+                <p>Bu sayfaya erişmek için gerekli yetkiye sahip değilsiniz.</p>
+            {% elif error_code == 404 %}
+                <p>Aradığınız sayfa bulunamadı veya adres değiştirilmiş olabilir.</p>
+            {% elif error_code == 500 %}
+                <p>Sunucu tarafında beklenmeyen bir hata oluştu.</p>
+            {% endif %}
+
+            <div class="error-actions">
+                {% if session.get('user_id') %}
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+                        Ana Sayfaya Dön
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-primary">
+                        Giriş Sayfasına Dön
+                    </a>
+                {% endif %}
+            </div>
+        </section>
+    </main>
+</body>
+</html>
