@@ -131,6 +131,12 @@ def test_stock_workflow_entry_exit_transfer_and_count_approval(db_client):
     response = post_data(client, f"/counts/{count_id}/approve")
     assert response.status_code == 302
     assert get_quantities(product_id, locations)[destination] == Decimal("6.00")
+    with psycopg.connect(DATABASE_URL) as conn:
+        lot_total = conn.execute("""
+            SELECT COALESCE(SUM(quantity),0) FROM product_batches
+            WHERE product_id=%s AND location_id=%s
+        """, (product_id,destination)).fetchone()[0]
+    assert lot_total == Decimal("6.00")
 
     with psycopg.connect(DATABASE_URL) as conn:
         transaction_types = conn.execute("""
