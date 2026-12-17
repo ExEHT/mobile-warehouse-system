@@ -19,6 +19,7 @@
 
 <section class="card">
 <h2>Barkod / QR ile Ürün Bul</h2>
+<button class="btn" type="button" id="send-offline-drafts">Bekleyen çevrimdışı taslakları gönder</button>
 <p>Telefon kamerası destekleniyorsa barkodu okutun; desteklenmiyorsa kodu elle yazın.</p>
 <div class="form-group"><label for="barcode-value">Barkod veya ürün kodu</label><input id="barcode-value" autocomplete="off" placeholder="Barkodu okutun veya yazın"></div>
 <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" type="button" id="barcode-lookup">Ürünü Bul</button><button class="btn" type="button" id="barcode-start">Kamerayı Aç</button><button class="btn" type="button" id="barcode-stop" disabled>Kamerayı Kapat</button></div>
@@ -29,13 +30,16 @@
 <section class="card">
 <h2>Parti / Lot Bazlı Stok Girişi</h2>
 <p>Her parti ayrı izlenir. Son kullanma tarihi geçmiş partiler kabul edilmez.</p>
-<form method="POST" action="{{ url_for('receive_batch') }}">
+<form method="POST" action="{{ url_for('receive_batch') }}" data-offline-draft="true"><input type="hidden" name="request_key" value="{{ request_key }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <div class="form-group"><label>Ürün</label><select name="product_id" required><option value="">Ürün seçin</option>{% for p in products %}<option value="{{ p.product_id }}">{{ p.product_code }} — {{ p.product_name }}</option>{% endfor %}</select></div>
 <div class="form-group"><label>Depo / Raf</label><select name="location_id" required><option value="">Konum seçin</option>{% for l in locations %}<option value="{{ l.location_id }}">{{ l.warehouse_name }} — {{ l.location_code }}</option>{% endfor %}</select></div>
 <div class="form-group"><label>Parti / Lot Kodu</label><input name="batch_code" required maxlength="100"></div>
 <div class="form-group"><label>Son Kullanma Tarihi (varsa)</label><input type="date" name="expiry_date"></div>
-<div class="form-group"><label>Miktar (temel birim)</label><input type="number" name="quantity" min="0.01" step="0.01" required></div>
+<div class="form-group"><label>İşlem Birimi (dönüşüm tanımlıysa)</label><input name="unit_code" maxlength="20" placeholder="Temel birim için boş bırakın"></div>
+<div class="form-group"><label>İşlem Birimi (dönüşüm tanımlıysa)</label><input name="unit_code" maxlength="20" placeholder="Temel birim için boş bırakın"></div>
+<div class="form-group"><label>Miktar</label><input type="number" name="quantity" min="0.01" step="0.01" required></div>
+<div class="form-group"><label>Alternatif birim (varsa)</label><input name="unit_code" maxlength="20" placeholder="Örn. KOLI"></div>
 <button class="btn btn-primary" type="submit">Parti Stoğunu Kaydet</button>
 </form>
 </section>
@@ -50,7 +54,8 @@
 <h3>Parti Bazlı Çıkış (FEFO)</h3>
 <div class="form-group"><label>Ürün</label><select name="product_id" required><option value="">Ürün seçin</option>{% for p in products %}<option value="{{ p.product_id }}">{{ p.product_code }} — {{ p.product_name }}</option>{% endfor %}</select></div>
 <div class="form-group"><label>Konum</label><select name="location_id" required><option value="">Konum seçin</option>{% for l in locations %}<option value="{{ l.location_id }}">{{ l.warehouse_name }} — {{ l.location_code }}</option>{% endfor %}</select></div>
-<div class="form-group"><label>Miktar (temel birim)</label><input type="number" name="quantity" min="0.01" step="0.01" required></div>
+<div class="form-group"><label>İşlem Birimi (dönüşüm tanımlıysa)</label><input name="unit_code" maxlength="20" placeholder="Temel birim için boş bırakın"></div>
+<div class="form-group"><label>Miktar</label><input type="number" name="quantity" min="0.01" step="0.01" required></div>
 <button class="btn btn-primary" type="submit">Uygun Partilerden Çıkış Yap</button>
 </form>
 </section>
@@ -73,7 +78,7 @@
 <section class="card">
 <h2>Depolar Arası Teslim Kontrollü Transfer</h2>
 <p>Transfer isteğinde miktar kaynak stoktan ayrılır. Hedef depo teslim aldığında hedef stoğa eklenir.</p>
-<form method="POST" action="{{ url_for('create_transfer_request') }}" data-confirm="Transfer isteğini oluşturmak istiyor musunuz?">
+<form method="POST" action="{{ url_for('create_transfer_request') }}" data-offline-draft="true" data-confirm="Transfer isteğini oluşturmak istiyor musunuz?">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="request_key" value="{{ request_key }}">
 <div class="form-group"><label>Ürün</label><select name="product_id" required>{% for p in products %}<option value="{{ p.product_id }}">{{ p.product_code }} — {{ p.product_name }}</option>{% endfor %}</select></div>
 <div class="form-group"><label>Kaynak</label><select name="source_location_id" required>{% for l in locations %}<option value="{{ l.location_id }}">{{ l.warehouse_name }} — {{ l.location_code }}</option>{% endfor %}</select></div>
