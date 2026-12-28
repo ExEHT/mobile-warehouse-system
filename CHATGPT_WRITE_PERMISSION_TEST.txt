@@ -1,2 +1,0 @@
-Temporary GitHub write-permission test.
-Created to verify ChatGPT GitHub integration write access; safe to delete.
