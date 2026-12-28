@@ -1,7 +1,8 @@
-const CACHE_NAME = "warehouse-shell-v2";
+const CACHE_NAME = "warehouse-shell-v3";
 const SHELL = [
   "/static/css/style.css",
   "/static/js/app.js",
+  "/static/js/i18n.js",
   "/static/js/advanced.js",
   "/static/offline.js",
   "/static/offline.html",
