@@ -80,7 +80,7 @@
       "E-posta veya parola hatalı.":"Incorrect email or password.",
       "Giriş işlemi şu anda tamamlanamıyor.":"Sign-in cannot be completed right now.",
       "Çevrimdışı":"Offline","Bağlantı yeniden kuruldu":"Connection restored",
-      "Dil":"Language","Dil seçin":"Choose language"
+      "Dil":"Language","Dil seçin":"Choose language","Depo operasyonlarınızın genel durumu.":"Overview of your warehouse operations.","Çevrimdışı çalışma alanı":"Offline workspace","Cihaz verileri hazırlanıyor…":"Preparing device data…","Depo ve stok işlemlerinizi buradan yönetebilirsiniz.":"Manage your warehouse and stock operations here.","Kritik Stok Kaydı":"Critical Stock Records","Kritik Stok Bildirimleri":"Critical Stock Notifications","Hızlı İşlemler":"Quick Actions","Sık kullanılan depo işlemlerine hızlı erişim.":"Quick access to frequently used warehouse operations.","Ürünleri Görüntüle":"View Products","Ürün bilgilerini incele":"Review product information","Stok Sorgula":"Check Stock","Güncel stok miktarlarını gör":"View current stock quantities","Fiziksel sayım kaydı oluştur":"Create a physical count record","İşlem geçmişini incele":"Review transaction history","Stok miktarını güncelle":"Update stock quantity","Ürünleri farklı konumlara aktar":"Move products to different locations","Ürün Yönetimi":"Product Management","Depodaki ürünleri görüntüleyin ve yönetin.":"View and manage warehouse products.","Yeni Ürün Ekle":"Add New Product","Ölçü Birimi":"Unit of Measure","Birim seçiniz":"Select a unit","Kilogram":"Kilogram","Litre":"Litre","Metre":"Meter","Kutu":"Box","Adet":"Piece","Barkod / QR kod değeri (isteğe bağlı)":"Barcode / QR code (optional)","Kayıtlı Ürünler":"Registered Products","Yönetim":"Management","Pasife Al":"Deactivate","Etkinleştir":"Activate","Henüz ürün kaydı bulunmuyor.":"No products have been registered yet.","Stok Ara":"Search Stock","Ürünlerin güncel miktarlarını ve konumlarını inceleyin.":"View current product quantities and locations.","Sorgula":"Search","Mevcut Stok Kayıtları":"Current Stock Records","Depo":"Warehouse","Raf":"Shelf","Kritik Seviye":"Critical Level","Kritik Stok":"Critical Stock","Stok kaydı bulunamadı.":"No stock records found.","Depo ve Raf Yönetimi":"Warehouse and Shelf Management","Depoları ve depo içindeki raf konumlarını yönetin.":"Manage warehouses and shelf locations.","Yeni Depo Oluştur":"Create New Warehouse","Yeni Raf / Konum Oluştur":"Create New Shelf / Location","Bağlı Depo":"Parent Warehouse","Depo seçin":"Select a warehouse","Raf / Konum Adı":"Shelf / Location Name","Adres":"Address","Depo Oluştur":"Create Warehouse","Konum Oluştur":"Create Location","Kayıtlı Depolar":"Registered Warehouses","Depo Kodu":"Warehouse Code","Henüz kayıtlı kullanıcı bulunmuyor.":"No users have been registered yet.","Kullanıcı Yönetimi":"User Management","Sistem kullanıcılarını ve erişim rollerini yönetin.":"Manage system users and access roles.","Yeni Kullanıcı Oluştur":"Create New User","Ad Soyad":"Full Name","Geçici Şifre":"Temporary Password","En az 10 karakter":"At least 10 characters","Kullanıcı Rolü":"User Role","Kullanıcı Oluştur":"Create User","Kayıtlı Kullanıcılar":"Registered Users","Kayıt Tarihi":"Registration Date","Rol Yetkileri":"Role Permissions","Depo Personeli":"Warehouse Staff","Depo Yöneticisi":"Warehouse Manager","İzinli":"Allowed","Yetkisiz":"Not Allowed","İşlem Geçmişi":"Transaction History","İşlem türü":"Transaction type","Ürün kodu veya ürün adı...":"Product code or product name...","Ürün kodu veya adı...":"Product code or name...","Stok kaydı bulunamadı.":"No stock records found."
     },
     ar: {
       "Genel Bakış":"نظرة عامة","Ürünler":"المنتجات","Stok Durumu":"حالة المخزون",
@@ -182,6 +182,15 @@
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach(translateTextNode);
+    const attrs = ["placeholder", "title", "aria-label"];
+    document.querySelectorAll("*").forEach((element) => {
+      if (element.closest("[data-no-translate]")) return;
+      attrs.forEach((attr) => {
+        const value = element.getAttribute(attr);
+        const translated = value && DICT[currentLanguage] && DICT[currentLanguage][normalize(value)];
+        if (translated) element.setAttribute(attr, translated);
+      });
+    });
     document.documentElement.lang = currentLanguage;
     document.documentElement.dir = currentLanguage === "ar" ? "rtl" : "ltr";
     document.body.classList.toggle("rtl-layout", currentLanguage === "ar");
