@@ -19,6 +19,12 @@
                 </a>
 
                 <div class="header-user">
+                    <label class="header-language" aria-label="Dil seçimi">
+                        <span class="visually-hidden">Dil</span>
+                        <select class="language-picker" data-language-picker aria-label="Dil seçin">
+                            <option value="tr">Türkçe</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="ru">Русский</option><option value="ar">العربية</option>
+                        </select>
+                    </label>
                     <span>{{ session.get('user_name', 'Kullanıcı') }}</span>
                     <form method="POST" action="{{ url_for('logout') }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
