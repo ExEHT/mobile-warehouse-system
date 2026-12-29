@@ -1,4 +1,4 @@
-const CACHE_NAME = "warehouse-shell-v4";
+const CACHE_NAME = "warehouse-shell-v5";
 const SHELL = [
   "/static/css/style.css",
   "/static/js/app.js",
@@ -25,9 +25,13 @@ self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
   if (event.request.mode === "navigate") {
-    event.respondWith(fetch(event.request).catch(async () =>
+    event.respondWith(fetch(event.request).then(response => {
+      if (response.ok) return response;
+      if (response.status >= 500) return caches.match("/static/offline.html").then(page => page || response);
+      return response;
+    }).catch(async () =>
       (await caches.match("/static/offline.html")) ||
-      new Response("Çevrimdışı çalışma alanı önbellekte bulunamadı. Önce internetle giriş yapın.", {
+      new Response("Çevrimdışı çalışma alanı önbellekte bulunamadı. Önce internetle giriş yapıp paneli açın.", {
         status: 503, headers: {"Content-Type":"text/plain; charset=utf-8"}
       })
     ));
