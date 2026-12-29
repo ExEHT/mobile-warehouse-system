@@ -81,13 +81,6 @@ def export_word():
     for style in doc.styles:
         try:
             style.font.name = "Arial"
-            rpr = style._element.get_or_add_rPr()
-            rfonts = rpr.rFonts
-            if rfonts is None:
-                rfonts = OxmlElement("w:rFonts")
-                rpr.insert(0, rfonts)
-            for key in ("ascii", "hAnsi", "cs", "eastAsia"):
-                rfonts.set(qn("w:" + key), "Arial")
         except Exception:
             pass
     section=doc.sections[0]
