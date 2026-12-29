@@ -201,3 +201,13 @@ def test_pdf_report_export_embeds_unicode_font(client, monkeypatch):
     assert response.status_code == 200
     assert response.data.startswith(b"%PDF")
     assert b"/FontFile2" in response.data and b"/ToUnicode" in response.data
+
+
+def test_recovery_only_tracks_explicit_safe_forms_and_excludes_secrets():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    script = (root / "static" / "js" / "recovery.js").read_text(encoding="utf-8")
+    assert 'f.hasAttribute("data-recover-draft") || f.hasAttribute("data-offline-draft")' in script
+    assert '"request_key"' in script and '"hidden"' in script
+    assert 'if(event.defaultPrevented)return' in script
+    assert 'if(!submitting.has(form))save(form)' in script
