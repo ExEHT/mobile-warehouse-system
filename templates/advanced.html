@@ -37,7 +37,7 @@
 <button class="btn" type="button" id="send-offline-drafts">Bekleyen çevrimdışı taslakları gönder</button>
 <button class="btn" type="button" id="clear-offline-drafts">Taslakları temizle</button>
 </div>
-<p>Telefon kamerası destekleniyorsa barkodu okutun; desteklenmiyorsa kodu elle yazın.</p>
+<p>Telefon kamerasıyla QR kodları ve yaygın ürün barkodlarını (EAN-13, EAN-8, UPC, Code 128, Code 39, ITF, Data Matrix, PDF417 ve Aztec) tarayın. Kamera için HTTPS ve izin gerekir. Ürün önce depo kataloğunda, bulunamazsa genel ürün kataloğunda aranır.</p>
 <div class="form-group"><label for="barcode-value">Barkod veya ürün kodu</label><input id="barcode-value" autocomplete="off" placeholder="Barkodu okutun veya yazın"></div>
 <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" type="button" id="barcode-lookup">Ürünü Bul</button><button class="btn" type="button" id="barcode-start">Kamerayı Aç</button><button class="btn" type="button" id="barcode-stop" disabled>Kamerayı Kapat</button></div>
 <div id="barcode-reader" hidden style="width:100%;max-width:420px;margin-top:12px"></div><video id="barcode-video" playsinline hidden style="width:100%;max-width:420px;margin-top:12px;border-radius:12px"></video>
