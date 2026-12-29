@@ -413,6 +413,17 @@ def operations():
                 notes = "KARANTİNA / HASARLI ÜRÜN: " + notes
             with get_db_connection() as conn:
                 with conn.transaction():
+                    allowed_location = conn.execute("""
+                        SELECT 1 FROM locations l
+                        JOIN warehouses w ON w.warehouse_id=l.warehouse_id
+                        WHERE l.location_id=%s AND l.is_active=TRUE AND w.is_active=TRUE
+                          AND (%s='MANAGER' OR EXISTS (
+                            SELECT 1 FROM user_warehouses uw
+                            WHERE uw.user_id=%s AND uw.warehouse_id=w.warehouse_id
+                          ))
+                    """, (location_id, session.get("role"), session["user_id"])).fetchone()
+                    if not allowed_location:
+                        raise ValueError("Bu depo için işlem yetkiniz bulunmuyor.")
                     product = conn.execute(
                         "SELECT unit FROM products WHERE product_id=%s AND is_active=TRUE",
                         (product_id,),
@@ -438,14 +449,16 @@ def operations():
                             raise ValueError("Hasarlı ürün yalnızca KARANTİNA adlı/etiketli konuma alınabilir.")
                     if transaction_type == "IN":
                         batch_code = batch_code or f"LOT-{request_key[:8]}"
-                        conn.execute("""
+                        batch_result = conn.execute("""
                             INSERT INTO product_batches
                               (product_id,location_id,batch_code,expiry_date,quantity,request_key)
                             VALUES (%s,%s,%s,%s,%s,%s)
                             ON CONFLICT(product_id,location_id,batch_code)
-                            DO UPDATE SET expiry_date=EXCLUDED.expiry_date,
-                              quantity=product_batches.quantity+EXCLUDED.quantity
+                            DO UPDATE SET quantity=product_batches.quantity+EXCLUDED.quantity
+                            WHERE product_batches.expiry_date IS NOT DISTINCT FROM EXCLUDED.expiry_date
                         """, (product_id,location_id,batch_code,expiry,quantity,request_key))
+                        if batch_result.rowcount != 1:
+                            raise ValueError("Aynı parti kodu farklı son kullanma tarihiyle kullanılamaz.")
                         conn.execute("""
                             INSERT INTO stock(product_id,location_id,quantity)
                             VALUES(%s,%s,0) ON CONFLICT(product_id,location_id) DO NOTHING
