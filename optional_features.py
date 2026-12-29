@@ -486,8 +486,15 @@ def expired_batches():
             FROM product_batches b JOIN products p ON p.product_id=b.product_id
             JOIN locations l ON l.location_id=b.location_id
             WHERE b.quantity>0 AND b.expiry_date<CURRENT_DATE
+              AND (%s::bigint IS NULL OR EXISTS (
+                SELECT 1 FROM user_warehouses uw
+                WHERE uw.user_id=%s AND uw.warehouse_id=(
+                    SELECT warehouse_id FROM locations WHERE location_id=b.location_id
+                )
+              ))
             ORDER BY b.expiry_date
-        """).fetchall()
+        """, (None if session.get("role") == "MANAGER" else session.get("user_id"),
+              None if session.get("role") == "MANAGER" else session.get("user_id"))).fetchall()
     return jsonify([dict(row) for row in rows])
 
 
