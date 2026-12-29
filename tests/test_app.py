@@ -232,13 +232,16 @@ def test_sidebar_has_persistent_language_selector_and_cookie_fallback():
     assert 'persistLanguage(selected)' in script
     assert 'currentLanguage = selected' in script
     service_worker = (root / "static" / "sw.js").read_text(encoding="utf-8")
-    assert 'warehouse-shell-v11' in service_worker
+    assert 'warehouse-shell-v12' in service_worker
     assert 'SameSite=Lax' in script
     assert 'CORE_TRANSLATIONS' in script
     assert 'Array.from(document.querySelectorAll("[data-language-picker]"))' in script
     assert 'selectors.forEach((select)' in script
     for language in ('en', 'de', 'fr', 'es', 'ru', 'ar'):
         assert f"    {language}: {{" in script
+    for page in ("dashboard", "products", "stock", "operations", "transfer", "counts", "locations", "transactions", "reports", "users", "advanced"):
+        template = (root / "templates" / f"{page}.html").read_text(encoding="utf-8")
+        assert "filename='js/i18n.js'" in template
 
 
 def test_camera_scanner_supports_multiple_barcode_and_qr_formats():
