@@ -229,7 +229,10 @@ def test_sidebar_has_persistent_language_selector_and_cookie_fallback():
     assert 'data-language-picker' in sidebar
     assert 'depotakip_language=' in script
     assert 'readLanguageCookie' in script
-    assert 'persistLanguage(currentLanguage)' in script
+    assert 'persistLanguage(selected)' in script
+    assert 'currentLanguage = selected' in script
+    service_worker = (root / "static" / "sw.js").read_text(encoding="utf-8")
+    assert 'warehouse-shell-v11' in service_worker
     assert 'SameSite=Lax' in script
     assert 'CORE_TRANSLATIONS' in script
     assert 'Array.from(document.querySelectorAll("[data-language-picker]"))' in script
