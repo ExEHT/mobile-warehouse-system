@@ -34,10 +34,7 @@
 </form>
 {% endif %}
 <div style="display:flex;gap:8px;flex-wrap:wrap">
-<div style="display:flex;gap:8px;flex-wrap:wrap">
 <button class="btn" type="button" id="send-offline-drafts">Bekleyen çevrimdışı taslakları gönder</button>
-<button class="btn" type="button" id="clear-offline-drafts">Taslakları temizle</button>
-</div>
 <button class="btn" type="button" id="clear-offline-drafts">Taslakları temizle</button>
 </div>
 <p>Telefon kamerası destekleniyorsa barkodu okutun; desteklenmiyorsa kodu elle yazın.</p>
@@ -74,7 +71,6 @@
 <h3>Parti Bazlı Çıkış (FEFO)</h3>
 <div class="form-group"><label>Ürün</label><select name="product_id" required><option value="">Ürün seçin</option>{% for p in products %}<option value="{{ p.product_id }}">{{ p.product_code }} — {{ p.product_name }}</option>{% endfor %}</select></div>
 <div class="form-group"><label>Konum</label><select name="location_id" required><option value="">Konum seçin</option>{% for l in locations %}<option value="{{ l.location_id }}">{{ l.warehouse_name }} — {{ l.location_code }}</option>{% endfor %}</select></div>
-<div class="form-group"><label>İşlem Birimi (dönüşüm tanımlıysa)</label><input name="unit_code" maxlength="20" placeholder="Temel birim için boş bırakın"></div>
 <div class="form-group"><label>İşlem Birimi (dönüşüm tanımlıysa)</label><input name="unit_code" maxlength="20" placeholder="Temel birim için boş bırakın"></div>
 <div class="form-group"><label>Miktar</label><input type="number" name="quantity" min="0.01" step="0.01" required></div>
 <button class="btn btn-primary" type="submit">Uygun Partilerden Çıkış Yap</button>
