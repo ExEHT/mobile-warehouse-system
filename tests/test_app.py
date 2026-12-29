@@ -200,4 +200,4 @@ def test_pdf_report_export_embeds_unicode_font(client, monkeypatch):
     response = client.get("/reports/export/pdf")
     assert response.status_code == 200
     assert response.data.startswith(b"%PDF")
-    assert b"HBNVera" in response.data
+    assert b"/FontFile2" in response.data and b"/ToUnicode" in response.data
