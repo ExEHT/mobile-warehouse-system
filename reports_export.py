@@ -7,6 +7,7 @@ from xml.sax.saxutils import escape
 import psycopg
 from psycopg.rows import dict_row
 from flask import Blueprint, abort, make_response, request, session, send_file
+from docx.oxml.ns import qn
 
 bp = Blueprint("report_exports", __name__)
 
@@ -86,7 +87,7 @@ def export_word():
                 rfonts = OxmlElement("w:rFonts")
                 rpr.insert(0, rfonts)
             for key in ("ascii", "hAnsi", "cs", "eastAsia"):
-                rfonts.set("w:" + key, "Arial")
+                rfonts.set(qn("w:" + key), "Arial")
         except Exception:
             pass
     section=doc.sections[0]
