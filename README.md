@@ -21,6 +21,8 @@ A responsive warehouse and inventory tracking web application developed for the 
 - CSRF protection for POST forms\n- Network interruption warning and blocked form submissions while the browser is offline
 - PostgreSQL persistence
 - Responsive mobile-friendly interface
+- Seven-language interface selection (Turkish, English, Arabic, German, French, Spanish and Russian)
+- Local form-draft recovery for explicitly marked stock workflows
 - Unit and PostgreSQL integration tests
 
 ## Technology
@@ -100,7 +102,7 @@ pip install -r requirements-dev.txt
 pytest -q tests/test_app.py
 ```
 
-The current automated suite contains 21 unit tests and 20 PostgreSQL integration tests (41 total). CI first creates a clean PostgreSQL schema and runs the additive migration smoke test, then executes the integration suite. PostgreSQL integration tests run in GitHub Actions using a temporary PostgreSQL service. To run them locally, set `DATABASE_URL` to a disposable test database and run:
+The automated suite covers unit behavior and PostgreSQL integration, including fresh-schema and additive-migration checks. CI first creates a clean PostgreSQL schema and runs the additive migration smoke test, then executes the integration suite. PostgreSQL integration tests run in GitHub Actions using a temporary PostgreSQL service. To run them locally, set `DATABASE_URL` to a disposable test database and run:
 
 ```bash
 pytest -q tests/test_db_integration.py
