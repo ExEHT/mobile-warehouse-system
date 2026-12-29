@@ -701,45 +701,47 @@
     });
   }
   function buildPicker() {
-    if (document.querySelector("[data-language-picker]")) return;
-    const select = document.createElement("select");
-    select.setAttribute("data-language-picker", "");
-    select.setAttribute("aria-label", "Language");
-    select.className = "language-picker";
-    Object.entries(LANGUAGES).forEach(([code, label]) => {
-      const option = document.createElement("option");
-      option.value = code;
-      option.textContent = label;
-      select.appendChild(option);
-    });
-    select.value = currentLanguage;
-    select.addEventListener("change", () => {
-      currentLanguage = SUPPORTED.includes(select.value) ? select.value : "tr";
-      try { localStorage.setItem(STORAGE_KEY, currentLanguage); } catch (_) {}
-      // Reload from the server-rendered Turkish source to avoid translating
-      // already translated strings or corrupting dynamic content.
-      window.location.reload();
-    });
-    const auth = document.querySelector(".auth-card");
-    const sidebar = document.querySelector(".sidebar");
-    if (auth) {
+    let select = document.querySelector("[data-language-picker]");
+    if (!select) {
+      select = document.createElement("select");
+      select.setAttribute("data-language-picker", "");
+      select.setAttribute("aria-label", "Language");
+      select.className = "language-picker";
+      Object.entries(LANGUAGES).forEach(([code, label]) => {
+        const option = document.createElement("option");
+        option.value = code;
+        option.textContent = label;
+        select.appendChild(option);
+      });
+      const auth = document.querySelector(".auth-card");
+      const sidebar = document.querySelector(".sidebar");
       const wrapper = document.createElement("div");
-      wrapper.className = "language-picker-wrap auth-language";
-      wrapper.appendChild(select);
-      auth.insertBefore(wrapper, auth.firstChild);
-    } else if (sidebar) {
-      const wrapper = document.createElement("div");
-      wrapper.className = "language-picker-wrap sidebar-language";
-      wrapper.appendChild(select);
-      const brand = sidebar.querySelector(".sidebar-brand");
-      if (brand) brand.insertAdjacentElement("afterend", wrapper);
-      else sidebar.insertBefore(wrapper, sidebar.firstChild);
-    } else {
-      const wrapper = document.createElement("div");
-      wrapper.className = "language-picker-wrap floating-language";
-      wrapper.appendChild(select);
-      document.body.appendChild(wrapper);
+      wrapper.className = "language-picker-wrap";
+      if (auth) {
+        wrapper.classList.add("auth-language");
+        wrapper.appendChild(select);
+        auth.insertBefore(wrapper, auth.firstChild);
+      } else if (sidebar) {
+        wrapper.classList.add("sidebar-language");
+        wrapper.appendChild(select);
+        const brand = sidebar.querySelector(".sidebar-brand");
+        if (brand) brand.insertAdjacentElement("afterend", wrapper);
+        else sidebar.insertBefore(wrapper, sidebar.firstChild);
+      } else {
+        wrapper.classList.add("floating-language");
+        wrapper.appendChild(select);
+        document.body.appendChild(wrapper);
+      }
     }
+    if (select.dataset.languageBound !== "true") {
+      select.dataset.languageBound = "true";
+      select.addEventListener("change", () => {
+        currentLanguage = SUPPORTED.includes(select.value) ? select.value : "tr";
+        try { localStorage.setItem(STORAGE_KEY, currentLanguage); } catch (_) {}
+        window.location.reload();
+      });
+    }
+    select.value = currentLanguage;
   }
 
   function init() {
