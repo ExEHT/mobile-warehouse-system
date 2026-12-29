@@ -155,3 +155,49 @@ def test_offline_sync_recognizes_idempotent_duplicate_acknowledgements():
 
     script = (Path(__file__).resolve().parents[1] / "static" / "offline.js").read_text(encoding="utf-8")
     assert 'const alreadyProcessed=Boolean(warningMessage&&/daha önce/i.test(warningMessage))' in script
+
+
+
+def test_word_report_export_sets_explicit_turkish_capable_font(client, monkeypatch):
+    import reports_export
+    from zipfile import ZipFile
+    from io import BytesIO
+
+    sample = (
+        {"product_count": 2, "total_stock": 15, "critical_count": 0, "transaction_count": 1},
+        [{"created_at": __import__("datetime").datetime(2026, 12, 29, 12, 0),
+          "product_code": "UR-1", "product_name": "ÇĞİÖŞÜ çğıöşü", "transaction_type": "IN",
+          "quantity": 3, "full_name": "Çağrı Şahin"}],
+        [], [{"transaction_type": "IN", "total": 3, "count": 1}], None, None
+    )
+    monkeypatch.setattr(reports_export, "_data", lambda: sample)
+    with client.session_transaction() as session:
+        session["user_id"] = 1
+        session["role"] = "MANAGER"
+    response = client.get("/reports/export/word")
+    assert response.status_code == 200
+    with ZipFile(BytesIO(response.data)) as archive:
+        document_xml = archive.read("word/document.xml").decode("utf-8")
+        assert 'w:eastAsia="Arial"' in document_xml
+        assert "ÇĞİÖŞÜ" in document_xml
+
+
+def test_pdf_report_export_embeds_unicode_font(client, monkeypatch):
+    import reports_export
+    from datetime import datetime
+
+    sample = (
+        {"product_count": 2, "total_stock": 15, "critical_count": 0, "transaction_count": 1},
+        [{"created_at": datetime(2026, 12, 29, 12, 0),
+          "product_code": "UR-1", "product_name": "ÇĞİÖŞÜ çğıöşü", "transaction_type": "IN",
+          "quantity": 3, "full_name": "Çağrı Şahin"}],
+        [], [{"transaction_type": "IN", "total": 3, "count": 1}], None, None
+    )
+    monkeypatch.setattr(reports_export, "_data", lambda: sample)
+    with client.session_transaction() as session:
+        session["user_id"] = 1
+        session["role"] = "MANAGER"
+    response = client.get("/reports/export/pdf")
+    assert response.status_code == 200
+    assert response.data.startswith(b"%PDF")
+    assert b"HBNVera" in response.data
