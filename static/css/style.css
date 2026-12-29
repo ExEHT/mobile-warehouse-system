@@ -697,3 +697,40 @@ body,.dashboard-page{background:var(--background);color:var(--text)}
  .rtl-layout .main-content{margin-right:0}
  .rtl-layout .sidebar{width:100%}
 }
+
+
+/* FINAL RESPONSIVE HARDENING */
+html{overflow-x:hidden}
+body{min-width:320px;overflow-x:hidden}
+button,.btn,a.btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+input,select,textarea{min-width:0;max-width:100%}
+form{min-width:0}
+table{max-width:100%}
+.page-container,.app-content,.main-content,.card,.page-container>.card{min-width:0}
+@media(max-width:700px){
+ .app-header,.header-user,.topbar,.user-info{flex-wrap:wrap;gap:10px}
+ .app-nav{display:flex;flex-wrap:wrap;gap:7px;overflow:visible}
+ .app-nav a{flex:1 1 135px;text-align:center;padding:10px 8px}
+ .app-content,.main-content{padding:16px 12px}
+ .page-container>.card,.page-container section.card,.card{padding:15px;margin-bottom:14px}
+ .page-header{gap:12px}
+ .page-header .btn,.page-header a{width:100%;text-align:center}
+ .form-group{min-width:0}
+ .form-group label{display:block;line-height:1.45;margin-bottom:6px}
+ .form-group input,.form-group select,.form-group textarea,
+ input:not([type=hidden]),select,textarea{width:100%;min-height:44px}
+ .btn,.page-container .btn{min-height:44px;padding:11px 14px}
+ .page-container .table-responsive,.table-responsive{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .page-container table{min-width:620px}
+ .page-container th,.page-container td{padding:10px 9px}
+ .stats-grid,.quick-actions{grid-template-columns:1fr}
+ .welcome-banner{gap:12px;flex-wrap:wrap}
+ .sidebar{height:auto;min-height:0;overflow:visible}
+ .sidebar-nav{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}
+ .sidebar-bottom{position:static}
+}
+@media(max-width:380px){
+ .sidebar-nav{grid-template-columns:1fr}
+ .page-container>.card,.page-container section.card{padding:12px}
+ .auth-card{padding:20px 16px}
+}
