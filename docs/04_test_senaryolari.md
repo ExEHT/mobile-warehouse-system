@@ -49,7 +49,7 @@ Bu belge normal akışları, alternatif akışları ve hata durumlarını tanım
 
 ## Kanıt ve sonuç notu
 
-Test kodunda 15 birim testi ve 14 PostgreSQL entegrasyon testi bulunmaktadır. Önceki CI çalıştırmaları başarılıdır. Son eklenen idempotency, karantina, kritik seviye, personel geçmişi, pasife alma, bildirim, zorunlu açıklama ve aktif hedef konum testleri GitHub Actions üzerinde doğrulanacaktır. Fiziksel ağ kesintisi tarayıcıda ayrıca denenmelidir. GitHub Actions otomatik testleri, ilgili commit'lerin CI sonuçlarında görülebilir. Canlı demo kontrollerinde yönetici girişi, stok girişi/çıkışı, transfer, sayım kaydı ve hareket geçmişi ekranları kullanıcı tarafından kontrol edilmiştir. Her senaryo için yeni canlı test yapılmadıysa sonuç "başarılı" olarak işaretlenmemelidir.
+Test kodunda 21 birim testi ve 20 PostgreSQL entegrasyon testi bulunmaktadır. Önceki CI çalıştırmaları başarılıdır. Son eklenen idempotency, karantina, kritik seviye, personel geçmişi, pasife alma, bildirim, zorunlu açıklama ve aktif hedef konum testleri GitHub Actions üzerinde doğrulanacaktır. Fiziksel ağ kesintisi tarayıcıda ayrıca denenmelidir. GitHub Actions otomatik testleri, ilgili commit'lerin CI sonuçlarında görülebilir. Canlı demo kontrollerinde yönetici girişi, stok girişi/çıkışı, transfer, sayım kaydı ve hareket geçmişi ekranları kullanıcı tarafından kontrol edilmiştir. Her senaryo için yeni canlı test yapılmadıysa sonuç "başarılı" olarak işaretlenmemelidir.
 
 ## Ek test senaryoları – opsiyonel depo özellikleri
 
@@ -79,6 +79,6 @@ Kamera, IndexedDB ve fiziksel ağ kesintisi davranışları gerçek mobil taray�
 
 ## İlave çevrimdışı doğrulama kontrolleri
 
-| TS-40 | Normal / sınır | Çevrimdışı sayım miktarı sıfır girilir | Sıfır sayım kaydı yerel kuyruğa alınabilir; stok giriş/çıkışında sıfır reddedilir | İşlem türüne göre dinamik minimum ve istemci doğrulaması | Otomatik birim testi |
-| TS-41 | Tekrar gönderim | Sunucunun işlemi kabul ettiği ancak yanıtın kaybolduğu varsayılır; aynı istek anahtarı tekrar gönderilir | Sunucu benzersiz anahtarla ikinci hareketi engeller; istemci daha önce işlendi uyarısını onay kabul edip kuyruk kaydını kaldırır | Tekil işlem ve kuyruk durumu | Otomatik birim + PostgreSQL entegrasyon testi |
-| TS-42 | Oturum / bağlantı hatası | Eşitleme öncesi güncel snapshot alınamaz veya oturum geçersizdir | Kuyruk gönderilmez ve yerel kayıtlar korunur | Kullanıcı mesajı ve IndexedDB kuyruğu | Otomatik kod testi + gerçek cihaz testi |
+| TS-42 | Normal / sınır | Çevrimdışı sayım miktarı sıfır girilir | Sıfır sayım kaydı yerel kuyruğa alınabilir; stok giriş/çıkışında sıfır reddedilir | İşlem türüne göre dinamik minimum ve istemci doğrulaması | Otomatik birim testi |
+| TS-43 | Tekrar gönderim | Sunucunun işlemi kabul ettiği ancak yanıtın kaybolduğu varsayılır; aynı istek anahtarı tekrar gönderilir | Sunucu benzersiz anahtarla ikinci hareketi engeller; istemci daha önce işlendi uyarısını onay kabul edip kuyruk kaydını kaldırır | Tekil işlem ve kuyruk durumu | Otomatik birim + PostgreSQL entegrasyon testi |
+| TS-44 | Oturum / bağlantı hatası | Eşitleme öncesi güncel snapshot alınamaz veya oturum geçersizdir | Kuyruk gönderilmez ve yerel kayıtlar korunur | Kullanıcı mesajı ve IndexedDB kuyruğu | Otomatik kod testi + gerçek cihaz testi |
