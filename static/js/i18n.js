@@ -666,6 +666,21 @@
         const translated = value && DICT[currentLanguage] && DICT[currentLanguage][normalize(value)];
         if (translated) element.setAttribute(attr, translated);
       });
+      // Translate fixed form controls and select choices, but never user-entered values.
+      if (element.matches("input[type=button],input[type=submit],input[type=reset],button")) {
+        const value = element.value || element.textContent;
+        const translated = value && DICT[currentLanguage] && DICT[currentLanguage][normalize(value)];
+        if (translated) {
+          if ("value" in element && element.tagName === "INPUT") element.value = translated;
+          else if (!element.children.length) element.textContent = translated;
+        }
+      }
+      if (element.matches("select")) {
+        Array.from(element.options).forEach((option) => {
+          const translated = DICT[currentLanguage] && DICT[currentLanguage][normalize(option.textContent)];
+          if (translated) option.textContent = translated;
+        });
+      }
     });
     document.documentElement.lang = currentLanguage;
     document.documentElement.dir = currentLanguage === "ar" ? "rtl" : "ltr";
