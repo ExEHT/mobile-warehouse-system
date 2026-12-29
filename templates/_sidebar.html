@@ -3,6 +3,12 @@
     <a class="sidebar-brand" href="{{ url_for('dashboard') }}">
         <span class="brand-icon">D</span><span>DepoTakip</span>
     </a>
+    <div class="sidebar-language">
+        <label class="visually-hidden" for="app-language-picker">Language</label>
+        <select id="app-language-picker" class="language-picker" data-language-picker aria-label="Dil seçin">
+            <option value="tr">Türkçe</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="ru">Русский</option><option value="ar">العربية</option>
+        </select>
+    </div>
     <nav class="sidebar-nav" aria-label="Ana menü">
         <a href="{{ url_for('dashboard') }}" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}"><span>▦</span> Genel Bakış</a>
         <a href="{{ url_for('products') }}" class="nav-link {% if active_page == 'products' %}active{% endif %}"><span>▤</span> Ürünler</a>
