@@ -68,5 +68,6 @@
 
     {% block scripts %}{% endblock %}
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+    {% if session.get('user_id') %}<script src="{{ url_for('static', filename='js/recovery.js') }}" defer></script>{% endif %}
 </body>
 </html>

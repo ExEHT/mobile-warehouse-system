@@ -62,6 +62,15 @@
         </section>
 
         <section class="card">
+            <h2>Raporu Dışa Aktar</h2>
+            <p>Seçili tarih aralığı ve işlem filtresi her iki dosyaya da uygulanır.</p>
+            <div class="form-actions" style="display:flex;gap:12px;flex-wrap:wrap">
+                <a class="btn btn-primary" href="{{ url_for('report_exports.export_word', start_date=start_date, end_date=end_date, transaction_type=transaction_type) }}">Word raporunu indir (.docx)</a>
+                <a class="btn btn-secondary" href="{{ url_for('report_exports.export_pdf', start_date=start_date, end_date=end_date, transaction_type=transaction_type) }}">Grafikli PDF raporunu indir</a>
+            </div>
+        </section>
+
+        <section class="card">
             <h2>Genel Depo Özeti</h2>
 
             <div class="stats-grid">

@@ -125,6 +125,10 @@ with psycopg.connect(database_url) as conn:
     """)
     for statement in STATEMENTS:
         conn.execute(statement)
+    # Additive audit trigger; existing business data remains untouched.
+    from pathlib import Path
+    audit_sql = Path(__file__).resolve().parents[1] / "database" / "migrations" / "20261229_reliability_audit.sql"
+    conn.execute(audit_sql.read_text(encoding="utf-8"))
     conn.execute("""
         INSERT INTO user_warehouses(user_id,warehouse_id)
         SELECT u.user_id,w.warehouse_id FROM users u CROSS JOIN warehouses w

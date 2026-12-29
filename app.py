@@ -11,6 +11,7 @@ from psycopg.rows import dict_row
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
+from reports_export import bp as report_exports_bp
 
 load_dotenv()
 
@@ -54,6 +55,9 @@ def get_db_connection():
     if not DATABASE_URL:
         raise RuntimeError("DATABASE_URL is not configured.")
     return psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=8)
+
+
+app.register_blueprint(report_exports_bp)
 
 
 def login_required(view):
