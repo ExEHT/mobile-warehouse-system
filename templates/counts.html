@@ -32,7 +32,7 @@
         <section class="card">
             <h2>Yeni Sayım Kaydı</h2>
 
-            <form method="POST" action="{{ url_for('counts') }}">
+            <form method="POST" action="{{ url_for('counts') }}" data-recover-draft="true">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="request_key" value="{{ request_key }}">
                 <div class="form-group">
