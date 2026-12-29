@@ -219,3 +219,22 @@ def test_dashboard_loads_offline_workspace_script_from_correct_static_path():
     dashboard = (Path(__file__).resolve().parents[1] / "templates" / "dashboard.html").read_text(encoding="utf-8")
     assert '<script src="/static/offline.js" defer></script>' in dashboard
     assert '/static/js/offline.js' not in dashboard
+
+
+def test_sidebar_has_persistent_language_selector_and_cookie_fallback():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    sidebar = (root / "templates" / "_sidebar.html").read_text(encoding="utf-8")
+    script = (root / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
+    assert 'data-language-picker' in sidebar
+    assert 'depotakip_language=' in script
+    assert 'readCookieLanguage' in script
+
+
+def test_camera_scanner_supports_multiple_barcode_and_qr_formats():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    script = (root / "static" / "js" / "advanced.js").read_text(encoding="utf-8")
+    for code in ("qr_code", "ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "data_matrix", "pdf417", "aztec"):
+        assert code in script
+    assert "world.openfoodfacts.org/api/v2/product/" in script
