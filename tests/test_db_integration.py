@@ -580,3 +580,46 @@ def test_existing_batch_expiry_cannot_be_overwritten_or_stock_increased(db_clien
     assert lot[0] == Decimal("3.00")
     assert lot[1] == original_expiry
     assert stock == Decimal("13.00")
+
+
+def test_staff_cannot_see_other_warehouse_counts_or_expired_batches(db_client):
+    client, product_id, locations = db_client
+    with psycopg.connect(DATABASE_URL) as conn:
+        staff_id = conn.execute("""
+            INSERT INTO users(full_name,email,password_hash,role)
+            VALUES('Scoped Staff','scoped-visibility@test.local','not-used','STAFF')
+            RETURNING user_id
+        """).fetchone()[0]
+        restricted_warehouse = conn.execute("""
+            INSERT INTO warehouses(warehouse_code,warehouse_name)
+            VALUES('WH-SECRET','Restricted Warehouse') RETURNING warehouse_id
+        """).fetchone()[0]
+        restricted_location = conn.execute("""
+            INSERT INTO locations(warehouse_id,location_code,description)
+            VALUES(%s,'SECRET-RACK','Restricted rack') RETURNING location_id
+        """, (restricted_warehouse,)).fetchone()[0]
+        conn.execute("""
+            INSERT INTO stock_counts(product_id,location_id,counted_by,system_quantity,
+                                     counted_quantity,notes,request_key)
+            VALUES(%s,%s,%s,0,1,'Restricted count',%s)
+        """, (product_id,restricted_location,staff_id,uuid.uuid4()))
+        conn.execute("""
+            INSERT INTO product_batches(product_id,location_id,batch_code,expiry_date,quantity)
+            VALUES(%s,%s,'SECRET-EXPIRED',CURRENT_DATE-1,2)
+        """, (product_id,restricted_location))
+        conn.execute("""
+            INSERT INTO user_warehouses(user_id,warehouse_id)
+            VALUES(%s,(SELECT warehouse_id FROM locations WHERE location_id=%s))
+        """, (staff_id,locations[0]))
+    with client.session_transaction() as session:
+        session["user_id"] = staff_id
+        session["role"] = "STAFF"
+        session["full_name"] = "Scoped Staff"
+        session["user_name"] = "Scoped Staff"
+        session["user_role"] = "STAFF"
+    counts = client.get("/counts")
+    expired = client.get("/advanced/expired")
+    assert counts.status_code == 200
+    assert b"SECRET-RACK" not in counts.data
+    assert expired.status_code == 200
+    assert b"SECRET-EXPIRED" not in expired.data
