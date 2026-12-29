@@ -1043,6 +1043,7 @@
     // Re-translate newly inserted static interface messages (e.g. alerts).
     const observer = new MutationObserver((records) => {
       for (const record of records) {
+        if (record.type === "characterData") translateTextNode(record.target);
         record.addedNodes.forEach((node) => {
           if (node.nodeType === Node.TEXT_NODE) translateTextNode(node);
           else if (node.nodeType === Node.ELEMENT_NODE) {
