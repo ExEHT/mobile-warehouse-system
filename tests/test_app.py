@@ -137,3 +137,21 @@ def test_offline_workspace_assets_are_present():
     assert '/api/offline-snapshot' in script
     assert '/transfer-requests' in script
     assert '/counts' in script
+
+
+def test_offline_count_allows_zero_but_stock_movements_require_positive_quantity():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    html = (root / "static" / "offline.html").read_text(encoding="utf-8")
+    script = (root / "static" / "offline.js").read_text(encoding="utf-8")
+    assert 'name="quantity" type="number" min="0"' in html
+    assert 'quantityInput.min=kindSelect.value==="COUNT"?"0":"0.01"' in script
+    assert 'kind==="COUNT"?amount<0:amount<=0' in script
+
+
+def test_offline_sync_recognizes_idempotent_duplicate_acknowledgements():
+    from pathlib import Path
+
+    script = (Path(__file__).resolve().parents[1] / "static" / "offline.js").read_text(encoding="utf-8")
+    assert 'const alreadyProcessed=Boolean(warningMessage&&/daha önce/i.test(warningMessage))' in script
