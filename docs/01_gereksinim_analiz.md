@@ -269,7 +269,7 @@ Aşağıdaki senaryolar sistemin normal, alternatif ve hatalı durumlarda nasıl
 - Kullanıcıların sisteme giriş yapabilmesi için hesapları bulunur.
 - Ürün ve stok bilgileri sistemde kayıtlıdır.
 - Testlerde örnek ve gerçek olmayan veriler kullanılır.
-- Depo işlemleri internet bağlantısı üzerinden gerçekleştirilir.
+- Çevrimiçi işlemler sunucu üzerinden yürütülür; desteklenen stok giriş/çıkış, transfer isteği ve sayım kayıtları çevrimdışıyken cihaz kuyruğuna alınabilir. Senkronizasyon sırasında sunucu güncel yetki ve stok kurallarını yeniden uygular.
 
 ### Kısıtlar
 
@@ -315,4 +315,4 @@ Proje aşağıdaki kriterlerin karşılanması durumunda başarılı kabul edili
 - Birim dönüşümü: Ürün bazında alternatif birim katsayısı tanımlanır; stok hareketleri temel birimde saklanır.
 - Depo bazlı erişim: STAFF yalnızca atandığı depolarda işlem yapabilir; kontrol sunucu tarafında uygulanır. MANAGER tüm depolara erişir.
 - Barkod/QR: Benzersiz ürün barkodu ve desteklenen tarayıcılarda kamera taraması; destek yoksa manuel giriş.
-- Çevrimdışı taslak: Form verileri IndexedDB'de taslak olarak saklanabilir. Taslak çevrimiçi olunca kullanıcı tarafından yeniden gönderilir ve sunucuda güncel stok/rol kurallarıyla doğrulanır. Yerel taslak stok hareketi değildir.
+- Çevrimdışı çalışma: Kullanıcı çevrimiçiyken oturum açıp paneli açtığında yetkili ürün, konum ve stok görüntüsü IndexedDB'ye kaydedilir. Stok girişi/çıkışı, transfer isteği ve sayım kayıtları benzersiz istek anahtarıyla yerel kuyruğa alınır; sunucu kabul edene kadar ortak stok değişmez. Bağlantı geri geldiğinde güncel oturum ve CSRF bilgisi yenilenir, işlemler sırayla sunucuya gönderilir. Yetki, stok veya iş kuralı nedeniyle reddedilen kayıtlar kuyrukta korunur; ağ kesintisinde sonucu belirsiz kalan istekler aynı anahtarla tekrar gönderilerek yinelenen kayıt engellenir. Çevrimdışı stok görüntüsü eski olabilir; cihazlar arası anlık eşitleme yoktur.
