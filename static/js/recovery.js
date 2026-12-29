@@ -1,15 +1,16 @@
 (() => {
   "use strict";
   const KEY = "hbntech.recovery.v1";
-  const SKIP = new Set(["password", "csrf_token", "submit", "button", "file"]);
-  const safeForms = () => [...document.forms].filter(f => f.method.toLowerCase() !== "get");
+  const SKIP = new Set(["password", "csrf_token", "request_key", "submit", "button", "file", "hidden"]);
+  const safeForms = () => [...document.forms].filter(f => f.method.toLowerCase() !== "get" && (f.hasAttribute("data-recover-draft") || f.hasAttribute("data-offline-draft")));
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (_) { return {}; } };
   const write = value => { try { localStorage.setItem(KEY, JSON.stringify(value)); } catch (_) { show("Cihaz depolama alanı dolu; taslak kaydedilemedi.", "error"); } };
   let timer;
+  const submitting = new WeakSet();
   function snapshot(form) {
     const fields = {};
     [...form.elements].forEach(el => {
-      if (!el.name || SKIP.has((el.type || "").toLowerCase()) || SKIP.has(el.name.toLowerCase())) return;
+      if (!el.name || SKIP.has((el.type || "").toLowerCase()) || SKIP.has(el.name.toLowerCase()) || /password|token|secret|key/i.test(el.name)) return;
       if (["checkbox","radio"].includes(el.type)) { if (el.checked) fields[el.name] = el.value || "on"; }
       else fields[el.name] = el.value;
     });
@@ -48,9 +49,9 @@
     safeForms().forEach(form=>{
       form.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(()=>save(form),250);});
       form.addEventListener("change",()=>save(form));
-      form.addEventListener("submit",()=>{const all=read();delete all[form.id || form.getAttribute("action") || location.pathname];write(all);});
+      form.addEventListener("submit",(event)=>{queueMicrotask(()=>{if(event.defaultPrevented)return;submitting.add(form);const all=read();delete all[form.id || form.getAttribute("action") || location.pathname];write(all);});});
     });
-    window.addEventListener("beforeunload",()=>safeForms().forEach(save));
+    window.addEventListener("beforeunload",()=>safeForms().forEach(form=>{if(!submitting.has(form))save(form);}));
   }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init,{once:true}); else init();
 })();
