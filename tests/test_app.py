@@ -211,3 +211,11 @@ def test_recovery_only_tracks_explicit_safe_forms_and_excludes_secrets():
     assert '"request_key"' in script and '"hidden"' in script
     assert 'if(event.defaultPrevented)return' in script
     assert 'if(!submitting.has(form))save(form)' in script
+
+
+def test_dashboard_loads_offline_workspace_script_from_correct_static_path():
+    from pathlib import Path
+
+    dashboard = (Path(__file__).resolve().parents[1] / "templates" / "dashboard.html").read_text(encoding="utf-8")
+    assert '<script src="/static/offline.js" defer></script>' in dashboard
+    assert '/static/js/offline.js' not in dashboard
