@@ -546,3 +546,37 @@ def test_offline_snapshot_contains_authorized_inventory_and_csrf(db_client):
     assert {row["location_id"] for row in payload["locations"]} >= set(locations)
     assert payload["transfer_targets"]
     assert isinstance(payload["stock"][0]["quantity"], str)
+
+
+def test_existing_batch_expiry_cannot_be_overwritten_or_stock_increased(db_client):
+    client, product_id, locations = db_client
+    from datetime import date, timedelta
+
+    location_id = locations[0]
+    original_expiry = date.today() + timedelta(days=45)
+    conflicting_expiry = date.today() + timedelta(days=180)
+    post_data(
+        client, "/advanced/batches/receive",
+        product_id=str(product_id), location_id=str(location_id),
+        batch_code="FIXED-EXPIRY-LOT", expiry_date=original_expiry.isoformat(),
+        quantity="3", request_key=str(uuid.uuid4()),
+    )
+    # The regular stock-entry path must enforce the same lot-date invariant.
+    post_data(
+        client, "/operations", transaction_type="IN",
+        product_id=str(product_id), location_id=str(location_id),
+        batch_code="FIXED-EXPIRY-LOT", expiry_date=conflicting_expiry.isoformat(),
+        quantity="2", notes="Conflicting expiry attempt",
+    )
+    with psycopg.connect(DATABASE_URL) as conn:
+        lot = conn.execute(
+            "SELECT quantity, expiry_date FROM product_batches WHERE product_id=%s AND location_id=%s AND batch_code=%s",
+            (product_id, location_id, "FIXED-EXPIRY-LOT"),
+        ).fetchone()
+        stock = conn.execute(
+            "SELECT quantity FROM stock WHERE product_id=%s AND location_id=%s",
+            (product_id, location_id),
+        ).fetchone()[0]
+    assert lot[0] == Decimal("3.00")
+    assert lot[1] == original_expiry
+    assert stock == Decimal("13.00")
