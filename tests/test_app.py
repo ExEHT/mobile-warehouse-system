@@ -233,7 +233,7 @@ def test_sidebar_has_persistent_language_selector_and_cookie_fallback():
     assert 'SameSite=Lax' in script
     assert 'CORE_TRANSLATIONS' in script
     for language in ('en', 'de', 'fr', 'es', 'ru', 'ar'):
-        assert `    ${language}: {` in script
+        assert f"    {language}: {{" in script
 
 
 def test_camera_scanner_supports_multiple_barcode_and_qr_formats():
