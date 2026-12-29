@@ -49,7 +49,7 @@ Bu belge normal akışları, alternatif akışları ve hata durumlarını tanım
 
 ## Kanıt ve sonuç notu
 
-Test kodunda 25 birim testi ve 21 PostgreSQL entegrasyon testi bulunmaktadır. 29 Aralık 2026 tarihli son CI çalıştırmasında her iki test grubu ve temiz şema/migration kontrolü başarıyla tamamlanmıştır. Son eklenen parti tarihi bütünlüğü testi de PostgreSQL entegrasyon testlerinde geçmiştir. Fiziksel ağ kesintisi tarayıcıda ayrıca denenmelidir. GitHub Actions otomatik testleri, ilgili commit'lerin CI sonuçlarında görülebilir. Canlı demo kontrollerinde yönetici girişi, stok girişi/çıkışı, transfer, sayım kaydı ve hareket geçmişi ekranları kullanıcı tarafından kontrol edilmiştir. Her senaryo için yeni canlı test yapılmadıysa sonuç "başarılı" olarak işaretlenmemelidir.
+Test kodunda 25 birim testi ve 22 PostgreSQL entegrasyon testi bulunmaktadır. 29 Aralık 2026 tarihli son CI çalıştırmasında her iki test grubu ve temiz şema/migration kontrolü başarıyla tamamlanmıştır. Son eklenen parti tarihi bütünlüğü testi de PostgreSQL entegrasyon testlerinde geçmiştir. Fiziksel ağ kesintisi tarayıcıda ayrıca denenmelidir. GitHub Actions otomatik testleri, ilgili commit'lerin CI sonuçlarında görülebilir. Canlı demo kontrollerinde yönetici girişi, stok girişi/çıkışı, transfer, sayım kaydı ve hareket geçmişi ekranları kullanıcı tarafından kontrol edilmiştir. Her senaryo için yeni canlı test yapılmadıysa sonuç "başarılı" olarak işaretlenmemelidir.
 
 ## Ek test senaryoları – opsiyonel depo özellikleri
 
@@ -69,7 +69,7 @@ Test kodunda 25 birim testi ve 21 PostgreSQL entegrasyon testi bulunmaktadır. 2
 Kamera, IndexedDB ve fiziksel ağ kesintisi davranışları gerçek mobil tarayıcıda ayrıca doğrulanmalıdır; kaynak kodu testi bu manuel kontrolün yerine geçmez.
 
 
-**Otomatik test özeti:** 25 birim testi + 21 PostgreSQL entegrasyon testi = 46 otomatik test. 29 Aralık 2026 tarihli son CI çalıştırmasında 46 testin tamamı başarılı olmuş, CI ayrıca temiz şema ve migration kontrolünü tamamlamıştır. CI iş akışı temiz şemayı kurup migration betiğini de çalıştırır. Kamera taraması ve fiziksel çevrimdışı/çevrimiçi tarayıcı davranışı otomatik testlerle tamamen simüle edilemediğinden teslim demosunda gerçek mobil tarayıcı üzerinden gösterilmelidir.
+**Otomatik test özeti:** 25 birim testi + 22 PostgreSQL entegrasyon testi = 47 otomatik test. 29 Aralık 2026 tarihli son CI çalıştırmasında 47 testin tamamı başarılı olmuş, CI ayrıca temiz şema ve migration kontrolünü tamamlamıştır. CI iş akışı temiz şemayı kurup migration betiğini de çalıştırır. Kamera taraması ve fiziksel çevrimdışı/çevrimiçi tarayıcı davranışı otomatik testlerle tamamen simüle edilemediğinden teslim demosunda gerçek mobil tarayıcı üzerinden gösterilmelidir.
 
 
 | TS-38 | Normal | Kullanıcı çevrimiçi paneli açar | Yetkili ürün, konum ve stok görüntüsü cihaza indirilir | JSON snapshot ve IndexedDB kaydı oluşur | Otomatik entegrasyon testi |
@@ -82,3 +82,8 @@ Kamera, IndexedDB ve fiziksel ağ kesintisi davranışları gerçek mobil taray�
 | TS-42 | Normal / sınır | Çevrimdışı sayım miktarı sıfır girilir | Sıfır sayım kaydı yerel kuyruğa alınabilir; stok giriş/çıkışında sıfır reddedilir | İşlem türüne göre dinamik minimum ve istemci doğrulaması | Otomatik birim testi |
 | TS-43 | Tekrar gönderim | Sunucunun işlemi kabul ettiği ancak yanıtın kaybolduğu varsayılır; aynı istek anahtarı tekrar gönderilir | Sunucu benzersiz anahtarla ikinci hareketi engeller; istemci daha önce işlendi uyarısını onay kabul edip kuyruk kaydını kaldırır | Tekil işlem ve kuyruk durumu | Otomatik birim + PostgreSQL entegrasyon testi |
 | TS-44 | Oturum / bağlantı hatası | Eşitleme öncesi güncel snapshot alınamaz veya oturum geçersizdir | Kuyruk gönderilmez ve yerel kayıtlar korunur | Kullanıcı mesajı ve IndexedDB kuyruğu | Otomatik kod testi + gerçek cihaz testi |
+
+
+| TS-45 | Yetkilendirme / gizlilik | STAFF hesabı yalnızca atanmış depoya bağlıdır | Başka depodaki sayım ve süresi geçmiş parti kayıtlarını listelemeyi dene | Atanmamış deponun kayıtları gösterilmez | PostgreSQL entegrasyon testi |
+
+**Güncel otomatik test özeti:** 25 birim testi + 22 PostgreSQL entegrasyon testi = 47 test. 29 Aralık 2026 tarihli CI çalıştırmasında her iki grup ve temiz şema/migration kontrolü başarılıdır.
