@@ -175,7 +175,13 @@ def export_pdf():
         styles[style_name].fontName = "HBNVera"
     for style_name in ("Title", "Heading1", "Heading2"):
         styles[style_name].fontName = "HBNVera-Bold"
-    styles.add(ParagraphStyle(name="HBNTitle",parent=styles["Title"],fontName="HBNVera-Bold",textColor=colors.HexColor("#5b1c30")))
+    title_style = ParagraphStyle(
+        name="HBNTitle",
+        parent=styles["Title"],
+        fontName="HBNVera-Bold",
+        textColor=colors.HexColor("#5b1c30"),
+    )
+    styles.add(title_style)
     story=[Paragraph("HBN Tech | Görsel Depo Raporu",styles["HBNTitle"]),Paragraph(f"Dönem: {start or 'Başlangıç belirtilmedi'} – {end or 'Bugün'}",styles["Normal"]),Spacer(1,8*mm)]
     data=[["Gösterge","Değer"],["Aktif ürün",str(stats["product_count"])],["Toplam stok",str(stats["total_stock"])],["Kritik stok kaydı",str(stats["critical_count"])],["İşlem sayısı",str(stats["transaction_count"])]]
     table=Table(data,colWidths=[75*mm,75*mm]); table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#5b1c30")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.4,colors.HexColor("#d8c8cc")),("PADDING",(0,0),(-1,-1),7),("FONTNAME",(0,0),(-1,-1),"HBNVera"),("FONTNAME",(0,0),(-1,0),"HBNVera-Bold")])); story += [table,Spacer(1,8*mm),Paragraph("İşlem türlerine göre miktar",styles["Heading2"])]
