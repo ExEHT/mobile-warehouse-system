@@ -122,7 +122,7 @@ def export_word():
                 rfonts = OxmlElement("w:rFonts")
                 rpr.insert(0, rfonts)
             for key in ("ascii", "hAnsi", "cs", "eastAsia"):
-                rfonts.set("w:" + key, "Arial")
+                rfonts.set(qn("w:" + key), "Arial")
     for table_obj in doc.tables:
         for row_obj in table_obj.rows:
             for cell_obj in row_obj.cells:
@@ -135,7 +135,7 @@ def export_word():
                             rfonts = OxmlElement("w:rFonts")
                             rpr.insert(0, rfonts)
                         for key in ("ascii", "hAnsi", "cs", "eastAsia"):
-                            rfonts.set("w:" + key, "Arial")
+                            rfonts.set(qn("w:" + key), "Arial")
     out=BytesIO(); doc.save(out); out.seek(0)
     return send_file(out,as_attachment=True,download_name="HBN_Tech_Depo_Raporu.docx",mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 
