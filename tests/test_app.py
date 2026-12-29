@@ -228,7 +228,12 @@ def test_sidebar_has_persistent_language_selector_and_cookie_fallback():
     script = (root / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
     assert 'data-language-picker' in sidebar
     assert 'depotakip_language=' in script
-    assert 'readCookieLanguage' in script
+    assert 'readLanguageCookie' in script
+    assert 'persistLanguage(currentLanguage)' in script
+    assert 'SameSite=Lax' in script
+    assert 'CORE_TRANSLATIONS' in script
+    for language in ('en', 'de', 'fr', 'es', 'ru', 'ar'):
+        assert `    ${language}: {` in script
 
 
 def test_camera_scanner_supports_multiple_barcode_and_qr_formats():
