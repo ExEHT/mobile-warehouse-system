@@ -179,13 +179,15 @@ def receive_batch():
                 raise ValueError("Bu depo için işlem yetkiniz bulunmuyor.")
             quantity = _to_base_quantity(conn, product_id, quantity, unit_code)
             with conn.transaction():
-                conn.execute("""
+                batch_result = conn.execute("""
                     INSERT INTO product_batches(product_id,location_id,batch_code,expiry_date,quantity,request_key)
                     VALUES(%s,%s,%s,%s,%s,%s)
                     ON CONFLICT(product_id,location_id,batch_code)
-                    DO UPDATE SET expiry_date=EXCLUDED.expiry_date,
-                                  quantity=product_batches.quantity+EXCLUDED.quantity
+                    DO UPDATE SET quantity=product_batches.quantity+EXCLUDED.quantity
+                    WHERE product_batches.expiry_date IS NOT DISTINCT FROM EXCLUDED.expiry_date
                 """, (product_id, location_id, batch_code, expiry, quantity, request_key))
+                if batch_result.rowcount != 1:
+                    raise ValueError("Aynı parti kodu farklı son kullanma tarihiyle kullanılamaz.")
                 conn.execute("""
                     INSERT INTO stock(product_id,location_id,quantity)
                     VALUES(%s,%s,0) ON CONFLICT(product_id,location_id) DO NOTHING
