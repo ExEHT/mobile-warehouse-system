@@ -653,10 +653,34 @@
     }
     return "tr";
   }
+  function readLanguageCookie() {
+    try {
+      const item = document.cookie.split(";").map(part => part.trim())
+        .find(part => part.startsWith("depotakip_language="));
+      if (!item) return null;
+      const value = decodeURIComponent(item.slice("depotakip_language=".length));
+      return SUPPORTED.includes(value) ? value : null;
+    } catch (_) { return null; }
+  }
+  function persistLanguage(language) {
+    if (!SUPPORTED.includes(language)) return;
+    try { localStorage.setItem(STORAGE_KEY, language); } catch (_) {}
+    try {
+      document.cookie = "depotakip_language=" + encodeURIComponent(language) +
+        "; Max-Age=31536000; Path=/; SameSite=Lax" +
+        (window.location.protocol === "https:" ? "; Secure" : "");
+    } catch (_) {}
+  }
   function getLanguage() {
+    // Cookie is the durable fallback for Safari/iOS storage restrictions.
+    const cookieLanguage = readLanguageCookie();
+    if (cookieLanguage) return cookieLanguage;
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (SUPPORTED.includes(saved)) return saved;
+      if (SUPPORTED.includes(saved)) {
+        persistLanguage(saved);
+        return saved;
+      }
     } catch (_) {}
     return detectLanguage();
   }
@@ -746,7 +770,7 @@
       select.dataset.languageBound = "true";
       select.addEventListener("change", () => {
         currentLanguage = SUPPORTED.includes(select.value) ? select.value : "tr";
-        try { localStorage.setItem(STORAGE_KEY, currentLanguage); } catch (_) {}
+        persistLanguage(currentLanguage);
         window.location.reload();
       });
     }
