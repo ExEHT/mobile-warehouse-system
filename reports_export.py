@@ -2,6 +2,7 @@
 from datetime import date, datetime
 from io import BytesIO
 import os
+from xml.sax.saxutils import escape
 
 import psycopg
 from psycopg.rows import dict_row
@@ -70,10 +71,24 @@ def export_word():
     try:
         from docx import Document
         from docx.shared import Inches, Pt, RGBColor
+        from docx.oxml import OxmlElement
+        from docx.oxml.ns import qn
     except ImportError:
         abort(503, "Word export dependency is not installed.")
     stats,movements,critical,by_type,start,end=_data()
     doc=Document()
+    for style in doc.styles:
+        try:
+            style.font.name = "Arial"
+            rpr = style._element.get_or_add_rPr()
+            rfonts = rpr.rFonts
+            if rfonts is None:
+                rfonts = OxmlElement("w:rFonts")
+                rpr.insert(0, rfonts)
+            for key in ("ascii", "hAnsi", "cs", "eastAsia"):
+                rfonts.set("w:" + key, "Arial")
+        except Exception:
+            pass
     section=doc.sections[0]
     section.top_margin=Inches(.65); section.bottom_margin=Inches(.65)
     title=doc.add_heading("HBN Tech | Depo Yönetim Raporu",0)
@@ -104,6 +119,29 @@ def export_word():
     for r in movements:
         cells=t.add_row().cells
         for c,v in zip(cells,[r["created_at"].strftime("%d.%m.%Y %H:%M"),r["product_code"]+" – "+r["product_name"],r["transaction_type"],r["quantity"],r["full_name"]]): c.text=str(v)
+    for paragraph in doc.paragraphs:
+        for run in paragraph.runs:
+            run.font.name = "Arial"
+            rpr = run._element.get_or_add_rPr()
+            rfonts = rpr.rFonts
+            if rfonts is None:
+                rfonts = OxmlElement("w:rFonts")
+                rpr.insert(0, rfonts)
+            for key in ("ascii", "hAnsi", "cs", "eastAsia"):
+                rfonts.set("w:" + key, "Arial")
+    for table_obj in doc.tables:
+        for row_obj in table_obj.rows:
+            for cell_obj in row_obj.cells:
+                for paragraph in cell_obj.paragraphs:
+                    for run in paragraph.runs:
+                        run.font.name = "Arial"
+                        rpr = run._element.get_or_add_rPr()
+                        rfonts = rpr.rFonts
+                        if rfonts is None:
+                            rfonts = OxmlElement("w:rFonts")
+                            rpr.insert(0, rfonts)
+                        for key in ("ascii", "hAnsi", "cs", "eastAsia"):
+                            rfonts.set("w:" + key, "Arial")
     out=BytesIO(); doc.save(out); out.seek(0)
     return send_file(out,as_attachment=True,download_name="HBN_Tech_Depo_Raporu.docx",mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 
@@ -117,25 +155,43 @@ def export_pdf():
         from reportlab.lib.units import mm
         from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
         from reportlab.graphics.shapes import Drawing, String, Rect
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+        import reportlab
+        from pathlib import Path
     except ImportError:
         abort(503, "PDF export dependency is not installed.")
     stats,movements,critical,by_type,start,end=_data()
+    font_dir = Path(reportlab.__file__).resolve().parent / "fonts"
+    regular_font, bold_font = font_dir / "Vera.ttf", font_dir / "VeraBd.ttf"
+    if not regular_font.exists() or not bold_font.exists():
+        abort(503, "PDF için Unicode yazı tipi bulunamadı.")
+    pdfmetrics.registerFont(TTFont("HBNVera", str(regular_font)))
+    pdfmetrics.registerFont(TTFont("HBNVera-Bold", str(bold_font)))
+    pdfmetrics.registerFontFamily("HBNVera", normal="HBNVera", bold="HBNVera-Bold", italic="HBNVera", boldItalic="HBNVera-Bold")
     out=BytesIO(); doc=SimpleDocTemplate(out,pagesize=A4,rightMargin=16*mm,leftMargin=16*mm,topMargin=16*mm,bottomMargin=16*mm)
-    styles=getSampleStyleSheet(); styles.add(ParagraphStyle(name="HBNTitle",parent=styles["Title"],textColor=colors.HexColor("#5b1c30")))
+    styles=getSampleStyleSheet()
+    for style_name in ("Normal", "Title", "Heading1", "Heading2", "Heading3"):
+        styles[style_name].fontName = "HBNVera"
+    for style_name in ("Title", "Heading1", "Heading2"):
+        styles[style_name].fontName = "HBNVera-Bold"
+    styles.add(ParagraphStyle(name="HBNTitle",parent=styles["Title"],fontName="HBNVera-Bold",textColor=colors.HexColor("#5b1c30"))
     story=[Paragraph("HBN Tech | Görsel Depo Raporu",styles["HBNTitle"]),Paragraph(f"Dönem: {start or 'Başlangıç belirtilmedi'} – {end or 'Bugün'}",styles["Normal"]),Spacer(1,8*mm)]
     data=[["Gösterge","Değer"],["Aktif ürün",str(stats["product_count"])],["Toplam stok",str(stats["total_stock"])],["Kritik stok kaydı",str(stats["critical_count"])],["İşlem sayısı",str(stats["transaction_count"])]]
-    table=Table(data,colWidths=[75*mm,75*mm]); table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#5b1c30")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.4,colors.HexColor("#d8c8cc")),("PADDING",(0,0),(-1,-1),7)])); story += [table,Spacer(1,8*mm),Paragraph("İşlem türlerine göre miktar",styles["Heading2"])]
+    table=Table(data,colWidths=[75*mm,75*mm]); table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#5b1c30")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.4,colors.HexColor("#d8c8cc")),("PADDING",(0,0),(-1,-1),7),("FONTNAME",(0,0),(-1,-1),"HBNVera"),("FONTNAME",(0,0),(-1,0),"HBNVera-Bold")])); story += [table,Spacer(1,8*mm),Paragraph("İşlem türlerine göre miktar",styles["Heading2"])]
     drawing=Drawing(165*mm,70*mm); maxval=max([float(r["total"]) for r in by_type] or [1]) or 1
     for i,r in enumerate(by_type):
         y=48*mm-i*17*mm; width=100*mm*float(r["total"])/maxval
-        drawing.add(String(0,y+3*mm,str(r["transaction_type"]),fontSize=8))
+        drawing.add(String(0,y+3*mm,str(r["transaction_type"]),fontName="HBNVera",fontSize=8))
         drawing.add(Rect(32*mm,y,width,7*mm,fillColor=colors.HexColor("#8b3d56"),strokeColor=None))
-        drawing.add(String(135*mm,y+2*mm,str(r["total"]),fontSize=8))
+        drawing.add(String(135*mm,y+2*mm,str(r["total"]),fontName="HBNVera",fontSize=8))
     story += [drawing,Spacer(1,5*mm),Paragraph("Kritik stok kayıtları",styles["Heading2"])]
     crit=[["Ürün","Depo / Konum","Mevcut","Minimum"]]+[[r["product_name"],r["warehouse_name"]+" / "+r["location_code"],str(r["quantity"]),str(r["critical_level"])] for r in critical[:100]]
-    ct=Table(crit,repeatRows=1,colWidths=[55*mm,55*mm,25*mm,25*mm]); ct.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#5b1c30")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.3,colors.grey),("FONTSIZE",(0,0),(-1,-1),7),("PADDING",(0,0),(-1,-1),4)])); story.append(ct)
+    crit = [[Paragraph(escape(str(v)), styles["Normal"]) for v in row] for row in crit]
+    ct=Table(crit,repeatRows=1,colWidths=[55*mm,55*mm,25*mm,25*mm]); ct.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#5b1c30")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.3,colors.grey),("FONTSIZE",(0,0),(-1,-1),7),("FONTNAME",(0,0),(-1,-1),"HBNVera"),("FONTNAME",(0,0),(-1,0),"HBNVera-Bold"),("PADDING",(0,0),(-1,-1),4)])); story.append(ct)
     story += [Spacer(1,7*mm),Paragraph("Son stok hareketleri",styles["Heading2"])]
     rows=[["Tarih","Ürün","Tür","Miktar"]]+[[r["created_at"].strftime("%d.%m.%Y"),r["product_name"],r["transaction_type"],str(r["quantity"])] for r in movements[:150]]
-    mt=Table(rows,repeatRows=1,colWidths=[27*mm,85*mm,25*mm,23*mm]); mt.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#5b1c30")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.3,colors.grey),("FONTSIZE",(0,0),(-1,-1),7),("PADDING",(0,0),(-1,-1),4)])); story.append(mt)
+    rows = [[Paragraph(escape(str(v)), styles["Normal"]) for v in row] for row in rows]
+    mt=Table(rows,repeatRows=1,colWidths=[27*mm,85*mm,25*mm,23*mm]); mt.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#5b1c30")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.3,colors.grey),("FONTSIZE",(0,0),(-1,-1),7),("FONTNAME",(0,0),(-1,-1),"HBNVera"),("FONTNAME",(0,0),(-1,0),"HBNVera-Bold"),("PADDING",(0,0),(-1,-1),4)])); story.append(mt)
     doc.build(story); out.seek(0)
     return send_file(out,as_attachment=True,download_name="HBN_Tech_Depo_Raporu.pdf",mimetype="application/pdf")
