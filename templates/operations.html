@@ -32,7 +32,7 @@
         <section class="card">
             <h2>Yeni Stok İşlemi</h2>
 
-            <form method="POST" action="{{ url_for('operations') }}" data-offline-draft="true">
+            <form method="POST" action="{{ url_for('operations') }}" data-offline-draft="true" data-recover-draft="true">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="request_key" value="{{ request_key }}">
                 <div class="form-group">
