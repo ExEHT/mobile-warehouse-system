@@ -232,6 +232,8 @@ def test_sidebar_has_persistent_language_selector_and_cookie_fallback():
     assert 'persistLanguage(currentLanguage)' in script
     assert 'SameSite=Lax' in script
     assert 'CORE_TRANSLATIONS' in script
+    assert 'Array.from(document.querySelectorAll("[data-language-picker]"))' in script
+    assert 'selectors.forEach((select)' in script
     for language in ('en', 'de', 'fr', 'es', 'ru', 'ar'):
         assert f"    {language}: {{" in script
 
