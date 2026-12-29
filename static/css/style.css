@@ -734,3 +734,14 @@ table{max-width:100%}
  .page-container>.card,.page-container section.card{padding:12px}
  .auth-card{padding:20px 16px}
 }
+
+
+/* Persistent language selector in login and shared application header */
+.header-user{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.header-language{display:inline-flex;align-items:center}
+.header-language .language-picker{min-width:112px}
+.language-picker-label{display:block;margin:0 0 7px;color:var(--muted);font-size:12px;font-weight:700;text-align:left}
+.auth-language{display:flex;flex-direction:column;align-items:flex-end;gap:5px;margin:0 0 20px}
+.auth-language .language-picker{min-width:150px}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:700px){.header-user{width:100%;justify-content:space-between}.header-language .language-picker{min-height:42px}}
