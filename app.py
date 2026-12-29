@@ -604,8 +604,18 @@ def counts():
             FROM stock_counts c
             JOIN products p ON p.product_id = c.product_id
             JOIN locations l ON l.location_id = c.location_id
+            WHERE (%s::bigint IS NULL OR (
+                c.counted_by = %s AND EXISTS (
+                    SELECT 1 FROM user_warehouses uw
+                    WHERE uw.user_id = %s AND uw.warehouse_id = (
+                        SELECT warehouse_id FROM locations WHERE location_id = c.location_id
+                    )
+                )
+            ))
             ORDER BY c.created_at DESC LIMIT 200
-        """).fetchall()
+        """, (None if session.get("role") == "MANAGER" else session.get("user_id"),
+              None if session.get("role") == "MANAGER" else session.get("user_id"),
+              None if session.get("role") == "MANAGER" else session.get("user_id"))).fetchall()
         pending = []
         if session.get("role") == "MANAGER":
             pending = conn.execute("""
