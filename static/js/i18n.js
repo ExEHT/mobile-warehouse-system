@@ -988,9 +988,9 @@
     });
   }
   function buildPicker() {
-    let select = document.querySelector("[data-language-picker]");
-    if (!select) {
-      select = document.createElement("select");
+    let selectors = Array.from(document.querySelectorAll("[data-language-picker]"));
+    if (!selectors.length) {
+      const select = document.createElement("select");
       select.setAttribute("data-language-picker", "");
       select.setAttribute("aria-label", "Language");
       select.className = "language-picker";
@@ -1019,18 +1019,24 @@
         wrapper.appendChild(select);
         document.body.appendChild(wrapper);
       }
+      selectors = [select];
     }
-    if (select.dataset.languageBound !== "true") {
-      select.dataset.languageBound = "true";
-      select.addEventListener("change", () => {
-        currentLanguage = SUPPORTED.includes(select.value) ? select.value : "tr";
-        persistLanguage(currentLanguage);
-        window.location.reload();
-      });
-    }
-    select.value = currentLanguage;
-  }
 
+    // Some layouts render more than one picker (header + sidebar). Bind every
+    // visible control; binding only querySelector() leaves the others inert.
+    selectors.forEach((select) => {
+      if (select.dataset.languageBound !== "true") {
+        select.dataset.languageBound = "true";
+        select.addEventListener("change", () => {
+          const selected = SUPPORTED.includes(select.value) ? select.value : "tr";
+          currentLanguage = selected;
+          persistLanguage(selected);
+          window.location.reload();
+        });
+      }
+      select.value = currentLanguage;
+    });
+  }
   function init() {
     buildPicker();
     translatePage();
