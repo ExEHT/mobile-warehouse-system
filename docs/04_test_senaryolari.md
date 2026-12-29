@@ -49,7 +49,7 @@ Bu belge normal akışları, alternatif akışları ve hata durumlarını tanım
 
 ## Kanıt ve sonuç notu
 
-Test kodunda 15 birim testi ve 14 PostgreSQL entegrasyon testi bulunmaktadır. Önceki CI çalıştırmaları başarılıdır. Son eklenen idempotency, karantina, kritik seviye, personel geçmişi, pasife alma, bildirim, zorunlu açıklama ve aktif hedef konum testleri GitHub Actions üzerinde doğrulanacaktır. Fiziksel ağ kesintisi tarayıcıda ayrıca denenmelidir. GitHub Actions otomatik testleri, ilgili commit'lerin CI sonuçlarında görülebilir. Canlı demo kontrollerinde yönetici girişi, stok girişi/çıkışı, transfer, sayım kaydı ve hareket geçmişi ekranları kullanıcı tarafından kontrol edilmiştir. Her senaryo için yeni canlı test yapılmadıysa sonuç "başarılı" olarak işaretlenmemelidir.
+Test kodunda 21 birim testi ve 20 PostgreSQL entegrasyon testi bulunmaktadır. Önceki CI çalıştırmaları başarılıdır. Son eklenen idempotency, karantina, kritik seviye, personel geçmişi, pasife alma, bildirim, zorunlu açıklama ve aktif hedef konum testleri GitHub Actions üzerinde doğrulanacaktır. Fiziksel ağ kesintisi tarayıcıda ayrıca denenmelidir. GitHub Actions otomatik testleri, ilgili commit'lerin CI sonuçlarında görülebilir. Canlı demo kontrollerinde yönetici girişi, stok girişi/çıkışı, transfer, sayım kaydı ve hareket geçmişi ekranları kullanıcı tarafından kontrol edilmiştir. Her senaryo için yeni canlı test yapılmadıysa sonuç "başarılı" olarak işaretlenmemelidir.
 
 ## Ek test senaryoları – opsiyonel depo özellikleri
 
@@ -69,9 +69,16 @@ Test kodunda 15 birim testi ve 14 PostgreSQL entegrasyon testi bulunmaktadır. �
 Kamera, IndexedDB ve fiziksel ağ kesintisi davranışları gerçek mobil tarayıcıda ayrıca doğrulanmalıdır; kaynak kodu testi bu manuel kontrolün yerine geçmez.
 
 
-**Otomatik test özeti:** 19 birim testi + 20 PostgreSQL entegrasyon testi = 39 otomatik test. CI iş akışı temiz şemayı kurup migration betiğini de çalıştırır. Kamera taraması ve fiziksel çevrimdışı/çevrimiçi tarayıcı davranışı ayrıca gerçek cihazda doğrulanmalıdır.
+**Otomatik test özeti:** 21 birim testi + 20 PostgreSQL entegrasyon testi = 41 otomatik test. CI iş akışı temiz şemayı kurup migration betiğini de çalıştırır. Kamera taraması ve fiziksel çevrimdışı/çevrimiçi tarayıcı davranışı ayrıca gerçek cihazda doğrulanmalıdır.
 
 
 | TS-38 | Normal | Kullanıcı çevrimiçi paneli açar | Yetkili ürün, konum ve stok görüntüsü cihaza indirilir | JSON snapshot ve IndexedDB kaydı oluşur | Otomatik entegrasyon testi |
 | TS-39 | Normal | Kullanıcı çevrimdışı stok girişi/çıkışı veya sayım kaydı oluşturur | İşlem yerel kuyrukta bekler, ortak stok henüz değişmez | IndexedDB kuyruk kaydı | Gerçek cihaz testi |
 | TS-40 | Alternatif/Hata | Kullanıcı tekrar çevrimiçi olur ve eşitler | Sunucu yetki, stok ve tekrar kayıt kontrollerini uygular; kabul edilmeyen kayıt kuyrukta kalır | Sunucu flash sonucu ve kuyruk durumu | Gerçek cihaz + entegrasyon testi |
+
+
+## İlave çevrimdışı doğrulama kontrolleri
+
+| TS-42 | Normal / sınır | Çevrimdışı sayım miktarı sıfır girilir | Sıfır sayım kaydı yerel kuyruğa alınabilir; stok giriş/çıkışında sıfır reddedilir | İşlem türüne göre dinamik minimum ve istemci doğrulaması | Otomatik birim testi |
+| TS-43 | Tekrar gönderim | Sunucunun işlemi kabul ettiği ancak yanıtın kaybolduğu varsayılır; aynı istek anahtarı tekrar gönderilir | Sunucu benzersiz anahtarla ikinci hareketi engeller; istemci daha önce işlendi uyarısını onay kabul edip kuyruk kaydını kaldırır | Tekil işlem ve kuyruk durumu | Otomatik birim + PostgreSQL entegrasyon testi |
+| TS-44 | Oturum / bağlantı hatası | Eşitleme öncesi güncel snapshot alınamaz veya oturum geçersizdir | Kuyruk gönderilmez ve yerel kayıtlar korunur | Kullanıcı mesajı ve IndexedDB kuyruğu | Otomatik kod testi + gerçek cihaz testi |

@@ -100,7 +100,7 @@ pip install -r requirements-dev.txt
 pytest -q tests/test_app.py
 ```
 
-The current automated suite contains 19 unit tests and 20 PostgreSQL integration tests (39 total). CI first creates a clean PostgreSQL schema and runs the additive migration smoke test, then executes the integration suite. PostgreSQL integration tests run in GitHub Actions using a temporary PostgreSQL service. To run them locally, set `DATABASE_URL` to a disposable test database and run:
+The current automated suite contains 21 unit tests and 20 PostgreSQL integration tests (41 total). CI first creates a clean PostgreSQL schema and runs the additive migration smoke test, then executes the integration suite. PostgreSQL integration tests run in GitHub Actions using a temporary PostgreSQL service. To run them locally, set `DATABASE_URL` to a disposable test database and run:
 
 ```bash
 pytest -q tests/test_db_integration.py
@@ -136,7 +136,7 @@ Free hosting has limitations: the Render service sleeps after inactivity and Neo
 
 Install the PWA from the browser on iOS/Android or Windows Edge. While online, sign in and open the dashboard once so the device caches the offline workspace and downloads the signed-in user's authorized product, location and stock snapshot. If the network is lost, the service worker serves the local offline workspace. It queues stock entry, stock exit, transfer dispatch requests and physical count submissions in IndexedDB. Queued actions are not shared stock changes until accepted by the server.
 
-When online again, sign in with the same account if necessary and use the Eşitle button in the offline workspace. The server revalidates authorization, current stock, business rules, CSRF and unique request keys. Accepted actions are removed from the queue; rejected or uncertain actions remain for review. Devices do not share changes while offline; cached stock may be stale and concurrent offline stock-outs can be rejected at synchronization. This is an installable offline-capable PWA, not a native executable or a multi-master offline database.
+When online again, sign in with the same account if necessary and use the Eşitle button in the offline workspace. The server revalidates authorization, current stock, business rules, CSRF and unique request keys. Accepted actions are removed from the queue. A duplicate acknowledgement for an already-processed request key is treated as confirmation, preventing a lost network response from creating a duplicate stock movement. If a fresh authenticated snapshot cannot be retrieved, synchronization stops and the queue remains intact. Rejected actions remain for review. Devices do not share changes while offline; cached stock may be stale and concurrent offline stock-outs can be rejected at synchronization. This is an installable offline-capable PWA, not a native executable or a multi-master offline database.
 
 ## Reliability and warehouse controls
 
